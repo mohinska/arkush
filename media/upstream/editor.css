@@ -1,0 +1,879 @@
+/* Extracted from md-preview/Features/Editor/EditorHTML.swift of pluk-inc/markdown-preview
+   by tools/sync-upstream.mjs. Do not edit. */
+/* Palette and type scale mirror MarkdownHTML.stylesheet so entering
+   edit mode doesn't visually change the document. */
+:root {
+    color-scheme: light dark;
+    /* Semantic system colors resolve per appearance on their own. */
+    --text: light-dark(#000, -apple-system-label);
+    /* The body em as a fixed length: a line's own em shrinks on
+       code lines (0.9em), but a list or quote indent on that line
+       must keep the text column, as the preview's list item does
+       around its pre. A plain px value, not a registered <length>
+       property: WebKit applies page zoom to a registered length
+       again when calc() uses it, so at 90% zoom list items sat 10%
+       left of the preview. */
+    --mdp-body-em: 15px;
+    --mdp-quote-indent: round(calc(1.5 * var(--mdp-body-em, 1em)), 1px);
+    --secondary: -apple-system-secondary-label;
+    --tertiary: -apple-system-tertiary-label;
+    --quote-border: -apple-system-quaternary-label;
+    --grid: -apple-system-separator;
+    --accent: var(--link);
+    --link: rgb(0, 104, 218);
+    --code-bg: #f9f9f9;
+    --code-border: #f0f0f0;
+    --mdp-code-block-fill: initial;
+    /* Same code palette as the preview stylesheet. */
+    --hl-plain: var(--text);
+--hl-keyword: #9b2393;
+--hl-string: #c41a16;
+--hl-comment: #5d6c79;
+--hl-doc-keyword: #4a5560;
+--hl-number: #1c00cf;
+--hl-type: #3900a0;
+--hl-builtin: #6c36a9;
+--hl-declaration: #0b4f79;
+--hl-function: #0f68a0;
+--hl-variable: #326d74;
+--hl-preprocessor: #643820;
+--hl-attribute: #815f03;
+--hl-url: #0e0eff;
+}
+:root[data-mdp-color-scheme="light"] { color-scheme: light; }
+:root[data-mdp-color-scheme="dark"] {
+    color-scheme: dark;
+        --link: rgb(65, 156, 255);
+        --code-bg: #262626;
+        --code-border: #323232;
+        --mdp-code-block-fill: initial;
+        --hl-keyword: #fc5fa3;
+--hl-string: #fc6a5d;
+--hl-comment: #6c7986;
+--hl-doc-keyword: #92a1b1;
+--hl-number: #d0bf69;
+--hl-type: #d0a8ff;
+--hl-builtin: #a167e6;
+--hl-declaration: #5dd8ff;
+--hl-function: #41a1c0;
+--hl-variable: #67b7a4;
+--hl-preprocessor: #fd8f3f;
+--hl-attribute: #bf8555;
+--hl-url: #5482ff;
+}
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior-x: none;
+    background: transparent;
+}
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility; text-wrap: pretty;
+}
+#editor {
+    height: 100%;
+    box-sizing: border-box;
+}
+.math-display {
+    /* A formula inside a paragraph is a <span>. */
+    display: block;
+    margin: 1.2em 0 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+.math-display .katex-display {
+    margin: 0;
+}
+.math-error {
+    color: #b00020;
+    background: var(--code-bg);
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.88em;
+    white-space: pre-wrap;
+}
+:root[data-mdp-color-scheme="dark"] .math-error {
+    color: #ff6e6e;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-mdp-color-scheme="light"]) .math-error { color: #ff6e6e; }
+}
+.katex { direction: ltr !important; unicode-bidi: isolate; }
+/* Source separator lines own block spacing in CodeMirror. */
+#editor .math-display { margin-top: 0; }
+/* Nested math shares a CodeMirror line with the hidden quote/list
+   prefix. A block-level div would add empty line boxes around it. */
+#editor .cm-line .math-display {
+    display: inline-block;
+    width: 100%;
+    vertical-align: top;
+}
+.cm-editor { height: 100%; outline: none; }
+.cm-editor.cm-focused { outline: none; }
+/* CodeMirror injects its base theme into <head> at runtime — after
+   this block — and it sets .cm-scroller to monospace. Win on
+   specificity (#editor), not on order. */
+#editor .cm-scroller {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-x: none;
+    /* Keep page gutters outside the editable content column. */
+    padding-inline: 40px;
+    /* Document clearance is outside contenteditable and scrolls
+       away naturally; it must not be a fixed interaction shield. */
+    padding-top: calc(32px / var(--mdp-chrome-zoom, 1));
+    cursor: default;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important;
+    font-size: 15px;
+    line-height: 1.6;
+}
+#editor .cm-content {
+    width: 100%;
+    max-width: var(--mdp-column-width, 820px);
+    min-height: 100%;
+    margin: 0 auto;
+    padding: 0 0 48px;
+    box-sizing: border-box;
+    caret-color: var(--text);
+    cursor: text;
+    /* A flex column keeps WebKit from painting the native selection
+       across the gaps between lines, so a selection follows the text
+       like the preview. Lines carry padding, never margins, so the
+       layout is unchanged. */
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+}
+#editor .cm-line {
+    padding: 0;
+}
+/* Hanging trailing spaces must not push the last word onto a new
+   line. Match read-mode wrapping while preserving editable spaces. */
+#editor .cm-content.cm-lineWrapping { white-space: pre-wrap; }
+#editor .cm-line[dir="rtl"] { text-align: right; }
+#editor .cm-line[dir="ltr"] { text-align: left; }
+
+/* Headings — preview's scale, padding instead of margin so
+   CodeMirror's per-line height measurement stays exact.
+   Every line-level rule needs the #editor prefix to outrank
+   `#editor .cm-line { padding: 0 }` above. */
+#editor .cm-md-h1, #editor .cm-md-h2, #editor .cm-md-h3,
+#editor .cm-md-h4, #editor .cm-md-h5, #editor .cm-md-h6 {
+    font-weight: 600;
+    line-height: 1.25;
+    padding-top: calc(0.6rem + 0.5em);
+}
+#editor .cm-md-h1 { font-size: 2em; }
+/* Mirror the preview's first-child margin reset so the document
+   starts at the same height in both modes. */
+#editor .cm-content > .cm-line:first-child { padding-top: 0; }
+#editor .cm-md-h2 { font-size: 1.692em; }
+#editor .cm-md-h3 { font-size: 1.308em; }
+#editor .cm-md-h4 { font-size: 1.154em; }
+#editor .cm-md-h5 { font-size: 1em; }
+#editor .cm-md-h6 { font-size: 0.846em; }
+/* A visible source blank already owns the gap before the heading;
+   retain the preview's small amount of extra breathing room. */
+#editor .cm-md-h1.cm-md-heading-after-blank,
+#editor .cm-md-h2.cm-md-heading-after-blank,
+#editor .cm-md-h3.cm-md-heading-after-blank,
+#editor .cm-md-h4.cm-md-heading-after-blank,
+#editor .cm-md-h5.cm-md-heading-after-blank,
+#editor .cm-md-h6.cm-md-heading-after-blank {
+    padding-top: 4px;
+}
+/* A source line whose height another element owns collapses to
+   nothing: inactive code fence lines (the card transfers their
+   styling to the code lines), and a single blank opening the
+   document. Blank separators before other blocks resize instead —
+   .cm-md-block-separator lines carry an inline height matching the
+   preview margin of the block that follows. Additional blank lines
+   keep their natural height in both surfaces. */
+#editor .cm-md-line-collapsed {
+    height: 0;
+    min-height: 0;
+    line-height: 0;
+    overflow: hidden;
+}
+
+#editor .cm-md-heading-marker,
+#editor .cm-md-heading-marker * {
+    color: var(--secondary);
+}
+
+/* Keep hidden syntax measurable for inactive heading alignment. */
+#editor .cm-md-heading-source-hidden {
+    visibility: hidden;
+}
+/* Inactive heading text aligns with the document column;
+   active headings show their prefix inline. */
+#editor .cm-md-heading-inactive {
+    text-indent: calc(-1 * var(--cm-md-heading-prefix-width, 0px));
+}
+/* Setext underline source remains editable, but Markdown consumes its
+   physical line when rendering the heading. Collapse that line and
+   paint the marker into the heading's existing bottom spacing so the
+   following block starts at the same vertical position as preview. */
+#editor .cm-md-setext-marker-line {
+    position: relative;
+    height: 0;
+    min-height: 0;
+    line-height: 0;
+    overflow: visible;
+}
+#editor .cm-md-setext-source {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--secondary);
+    white-space: pre;
+}
+
+/* The bundle sets the depth-dependent start padding and one 4px
+   rule per nesting level as background images (positions inline).
+   The rule stops above the block gap the bundle adds when another
+   block follows the quotation without a blank line. */
+#editor .cm-content > .cm-line.cm-md-quote,
+#editor .cm-md-code-card > .cm-line.cm-md-quote {
+    padding-inline-end: 1em;
+    padding-top: var(--cm-md-quote-top);
+    padding-bottom: calc(var(--cm-md-quote-bottom) + var(--cm-md-block-gap, 0px));
+    color: var(--secondary);
+    background-repeat: no-repeat;
+    background-size: 4px calc(100% - var(--cm-md-quote-top) - var(--cm-md-quote-bottom) - var(--cm-md-block-gap, 0px));
+}
+.cm-md-strong { font-weight: 600; }
+.cm-md-emphasis { font-style: italic; }
+.cm-md-strikethrough { text-decoration: line-through; }
+.cm-md-highlight {
+    background: rgba(255, 216, 77, 0.55);
+    border-radius: 2px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+}
+.cm-md-inline-code {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.9em;
+    background: var(--code-bg);
+    border: 0.5px solid var(--code-border);
+    border-radius: 5px;
+    padding: 0.15em 0.3em;
+    overflow-wrap: anywhere;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+.cm-md-link { color: var(--link); }
+.cm-md-url { color: var(--secondary); }
+.cm-md-image-preview {
+    display: inline-flex;
+    max-width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    vertical-align: middle;
+    cursor: pointer;
+}
+.cm-md-image-preview img {
+    display: block;
+    max-width: 100%;
+    max-height: 70vh;
+    object-fit: contain;
+    border-radius: 8px;
+}
+/* A standalone image fills its line; aligning its top avoids the
+   extra text-baseline space below CodeMirror's inline widget. */
+.cm-md-image-line .cm-md-image-preview {
+    vertical-align: top;
+}
+.cm-md-image-preview.cm-md-image-error img {
+    display: none;
+}
+.cm-md-image-source {
+    display: none;
+    max-width: 100%;
+    margin-top: 4px;
+    padding: 3px 6px;
+    overflow-wrap: anywhere;
+    color: var(--secondary);
+    background: color-mix(in srgb, var(--code-bg) 82%, transparent);
+    border-radius: 4px;
+    cursor: text;
+    white-space: pre-wrap;
+}
+.cm-md-image-preview:hover .cm-md-image-source,
+.cm-md-image-preview:focus-within .cm-md-image-source {
+    display: block;
+}
+/* Mirror the preview's list geometry. JavaScript adds an inline
+   padding value derived from semantic list depth, rather than relying
+   on proportional-font source spaces. The marker hangs inside the
+   final 2.1em step, so active and inactive item text stays aligned. */
+#editor .cm-md-list-item {
+    padding-inline-start: 2.1em;
+    text-indent: -2.1em;
+}
+.cm-md-task-completed {
+    color: color-mix(in srgb, var(--secondary), var(--text) 30%);
+}
+#editor .cm-md-task-line {
+    text-indent: 0 !important;
+}
+.cm-md-task-marker {
+    display: inline;
+}
+/* The system draws the box, as in the preview. */
+.cm-md-task-marker input {
+    font: inherit;
+    width: 1.1em;
+    height: 1.1em;
+    margin: 0;
+    margin-inline-start: calc(-1.1em - 0.25em);
+    margin-inline-end: 0.25em;
+    vertical-align: middle;
+    position: relative;
+    top: calc(0.5ex - 0.5cap);
+}
+.cm-md-bullet {
+    display: inline-block;
+    width: 2.1em;
+    text-indent: 0;
+    text-align: end;
+    padding-inline-end: 0.75em;
+    box-sizing: border-box;
+    /* The glyph keeps its box for alignment but renders transparent;
+       the ::after circle below matches the preview's painted bullet. */
+    color: transparent;
+    position: relative;
+}
+.cm-md-bullet::after {
+    content: "";
+    position: absolute;
+    /* Place the 0.4em circle the way the preview does: from its start
+       edge, 0.75em before the item text, and centred by layout, not a
+       transform. Both edges and a transform reach the same spot but
+       round to different device pixels, so the dot seemed to shift
+       when switching modes. */
+    inset-inline-start: calc(100% - 1.15em);
+    top: calc(50% - 0.2em);
+    width: 0;
+    height: 0;
+    border: 0.2em solid var(--link);
+    border-radius: 50%;
+}
+/* Keep the active raw "- " marker in the same hanging box as the
+   inactive bullet widget. Revealing Markdown source must not move the
+   item text or make a nested item appear to change indentation. */
+.cm-md-bullet-source {
+    display: inline-block;
+    width: 2.1em;
+    text-indent: 0;
+    text-align: end;
+    padding-inline-end: 0.75em;
+    box-sizing: border-box;
+    color: var(--secondary);
+}
+/* Ordered markers share the bullet's hanging box: right-aligned,
+   tabular digits, accent color; the active source marker keeps the
+   same box so item text never moves. From three digits on, entry-cm.js
+   widens the box and the line's hanging indent inline by 1ch per extra
+   digit, matching the preview's `ol[data-mdp-digits]` gutter. */
+.cm-md-ordered,
+.cm-md-ordered-source {
+    display: inline-block;
+    width: 2.1em;
+    text-indent: 0;
+    text-align: end;
+    padding-inline-end: 0.5em;
+    box-sizing: border-box;
+    font-variant-numeric: tabular-nums;
+}
+/* The preview's ::marker ends "1." one marker space before the text;
+   0.25em puts the number on the same pixels. The active source hides
+   its trailing space, so it takes the same padding and the number
+   does not move when the caret enters or leaves the line. */
+.cm-md-ordered,
+.cm-md-ordered-source { padding-inline-end: 0.25em; }
+.cm-md-ordered { color: var(--link); }
+.cm-md-ordered-source { color: var(--secondary); }
+/* Continuation lines of an item keep the depth padding but no hanging
+   indent, so they align with the item text like the preview. */
+#editor .cm-md-list-continuation {
+    text-indent: 0 !important;
+}
+/* Preview list items after the first carry a margin-top. */
+#editor .cm-md-list-item-gap {
+    padding-top: 3px;
+}
+#editor .cm-md-rule-line {
+    height: 1px;
+    min-height: 0;
+    line-height: 0;
+}
+.cm-md-hr {
+    display: inline-block;
+    width: 100%;
+    border-top: 1px solid var(--grid);
+    vertical-align: top;
+}
+#editor .cm-md-code-card {
+    position: relative;
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: max-content;
+    /* Classic horizontal scrollbars must not stretch the code rows
+       or introduce a second scrollbar that shifts the sticky header. */
+    grid-auto-rows: max-content;
+    align-content: start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border: 0.5px solid var(--code-border);
+    border-radius: 16px;
+    background: var(--mdp-code-block-fill, color-mix(in srgb, color-mix(in srgb, var(--text) 5%, var(--code-bg)) 50%, transparent));
+}
+#editor .cm-md-codeblock {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.9em; line-height: round(1.3em, 1px); text-wrap-style: auto;
+    position: relative;
+    padding: 0;
+    white-space: pre;
+    min-width: 100cqw;
+}
+#editor .cm-md-code-scroll-text {
+    display: inline-block;
+    padding-inline: 16px;
+}
+#editor .cm-md-codeblock:not(.cm-md-code-wrapped):not(:has(.cm-md-code-scroll-text)) {
+    box-sizing: border-box;
+    padding-inline-start: 16px;
+}
+#editor .cm-md-codeblock:not(.cm-md-code-wrapped):not(:has(.cm-md-code-scroll-text)) .cm-md-code-language {
+    margin-inline-start: -7px;
+}
+#editor .cm-md-codeblock-first { padding-top: 16px; }
+#editor .cm-md-codeblock-last { padding-bottom: 16px; }
+#editor .cm-md-codeblock-first:has(.cm-md-code-language) {
+    padding-top: calc(16px + 28px);
+}
+#editor .cm-md-code-fence-source-hidden {
+    visibility: hidden;
+}
+#editor .cm-md-code-language {
+    /* Native sticky positioning keeps controls fixed during async
+       scrolling, before JavaScript receives the scroll event. */
+    position: sticky;
+    /* Text starts at the same 16px inset as the read-only label:
+       subtract the input's padding and 1px border. */
+    inset-inline-start: 9px;
+    margin-inline: 9px 10px;
+    margin-top: calc(-8px - 28px);
+    margin-bottom: 8px;
+    width: calc(100cqw - 19px);
+    height: 28px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: default;
+    z-index: 1;
+    line-height: 1;
+    white-space: nowrap;
+}
+#editor .cm-md-code-language-input {
+    display: block;
+    width: 14em;
+    flex: 0 1 14em;
+    margin-inline-end: auto;
+    max-width: 100%;
+    min-width: 4.5em;
+    box-sizing: border-box;
+    /* A 24px capsule, as the buttons' pill beside it: the padding
+       around the 14px line keeps the text where the preview's is. */
+    padding: 4px 6px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--secondary);
+    font: 11px/14px -apple-system, BlinkMacSystemFont, sans-serif;
+    outline: none;
+}
+/* The preview's code block pill (.md-code-actions): it hangs past
+   the 28px row so the code keeps its place. */
+#editor .cm-md-code-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: none;
+    margin: -2px -4px -2px 0;
+    box-sizing: border-box;
+padding: 3.5px;
+border: 0.5px solid color-mix(in srgb, var(--text) 12%, transparent);
+border-radius: 16px;
+/* No page colour in CSS: the app's window paints the theme behind a
+   clear page, so a faint tint lets that colour through. */
+background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+#editor .cm-md-code-action { display: inline-flex; align-items: center; justify-content: center;
+flex: none; width: 24px; height: 24px; padding: 0;
+appearance: none; border: 0; border-radius: 12px;
+color: var(--text); background: transparent; cursor: pointer; }
+#editor .cm-md-code-action:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+#editor .cm-md-code-action:active { background: color-mix(in srgb, var(--text) 16%, transparent); }
+#editor .cm-md-code-action:focus-visible { outline: 2px solid AccentColor; outline-offset: -2px; }
+#editor .cm-md-code-card-wrapped { grid-template-columns: minmax(0, 1fr); }
+#editor .cm-md-code-wrapped { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; padding-inline: 16px; }
+#editor .cm-md-code-wrapped .cm-md-code-scroll-text { display: inline; padding-inline: 0; }
+#editor .cm-md-code-wrapped .cm-md-code-language { position: relative; inset-inline-start: auto; margin-inline: -7px; }
+#editor .cm-md-code-language-input::placeholder {
+    color: var(--secondary);
+    opacity: 0.8;
+}
+#editor .cm-md-code-language-input:hover {
+    color: var(--text);
+}
+#editor .cm-md-code-language-input:focus {
+    background: color-mix(in srgb, var(--text) 4%, var(--code-bg));
+    color: var(--text);
+    border-color: var(--grid);
+    caret-color: var(--link);
+    box-shadow: none;
+}
+/* Frontmatter — a quiet metadata card above the document, echoing
+   the preview's properties panel. YAML stays editable; only the
+   --- delimiters are dimmed. */
+#editor .cm-md-frontmatter {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.82em;
+    line-height: 1.6;
+    color: var(--secondary);
+    background: color-mix(in srgb, var(--code-bg) 50%, transparent);
+    padding: 0 14px;
+}
+/* Outranks the `.cm-line:first-child { padding-top: 0 }` reset so
+   the card keeps its inset when it opens the document. */
+#editor .cm-content > .cm-line.cm-md-frontmatter-first {
+    border-radius: 15px 15px 0 0;
+    padding-top: 8px;
+}
+#editor .cm-md-frontmatter-last {
+    border-radius: 0 0 15px 15px;
+    padding-bottom: 8px;
+}
+.cm-md-frontmatter-delim {
+    opacity: 0.45;
+}
+.cm-md-fence-info { color: var(--secondary); }
+.cm-md-mermaid-preview {
+    /* Outer spacing comes from the block separator lines, matching
+       the preview's .mermaid-figure margin. */
+    position: relative;
+    margin: 0;
+    --mm-max-height: min(70vh, 720px);
+width: 100%;
+aspect-ratio: var(--mm-aspect, 4 / 3);
+max-height: min(var(--mm-max-height), calc(var(--mm-height, var(--mm-max-height)) + 32px));
+    overflow: hidden;
+    border-radius: 15px;
+    background: transparent;
+outline: 0.5px solid color-mix(in srgb, var(--text) 12%, transparent);
+outline-offset: -0.5px;
+    cursor: text;
+    box-sizing: border-box;
+    --pele-bg: var(--code-bg);
+--pele-fg: var(--text);
+--pele-muted: color-mix(in srgb, var(--text) 60%, var(--code-bg));
+--pele-line: color-mix(in srgb, var(--text) 50%, var(--code-bg));
+--pele-surface: color-mix(in srgb, var(--text) 3%, var(--code-bg));
+--pele-surface-alt: color-mix(in srgb, var(--text) 5%, var(--code-bg));
+--pele-border: color-mix(in srgb, var(--text) 20%, var(--code-bg));
+--pele-accent: var(--link);
+--pele-critical: var(--hl-string);
+--pele-series-1: var(--link);
+--pele-series-2: var(--hl-keyword);
+--pele-series-3: var(--hl-variable);
+--pele-series-4: var(--hl-attribute);
+--pele-series-5: var(--hl-string);
+--pele-series-6: var(--hl-type);
+--pele-series-7: var(--hl-preprocessor);
+--pele-series-8: var(--hl-comment);
+--pele-radius: 6px;
+--pele-title-weight: 600;
+--pele-heading-weight: 600;
+--pele-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+--pele-font: var(--mdp-doc-font, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif);
+}
+.cm-md-mermaid-stage {
+    position: absolute;
+    inset: 0;
+    padding: 16px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--secondary);
+}
+.cm-md-mermaid-stage svg {
+    display: block;
+    width: 100%;
+    max-width: none !important;
+    height: 100%;
+}
+.cm-md-mermaid-error {
+    border: 1px solid color-mix(in srgb, #d1242f 45%, transparent);
+}
+/* No drawing gives the box no size of its own: lay the message out in
+   flow so the box spans the column and stays easy to click. */
+.cm-md-mermaid-preview.cm-md-mermaid-message {
+    aspect-ratio: auto;
+    max-height: none;
+}
+.cm-md-mermaid-message .cm-md-mermaid-stage {
+    position: static;
+    display: block;
+    padding: 12px 16px;
+text-align: start;
+white-space: pre-wrap;
+font-family: ui-monospace, "SF Mono", Menlo, monospace;
+font-size: 0.88em;
+}
+/* The marker line of a list item that opens with a diagram stands in
+   for the preview's figure margin under the marker. */
+#editor .cm-content > .cm-line.cm-md-diagram-marker-line {
+    height: 24px;
+}
+/* A diagram nested in a quote or list: the bundle sets the indent,
+   padding and one quote bar per level, as on quote and list lines. */
+.cm-md-mermaid-nest { background-repeat: no-repeat; }
+/* Shrink to the table so the Expand button sits at the table's edge, not the column's. */
+.md-table-wrap { position: relative; margin-top: 24px; padding-top: 28px; width: fit-content; max-width: 100%; }
+.md-table-wrap > table, .md-table-scroll > table { margin-top: 0; }
+.md-table-actions { display: flex; justify-content: flex-end; height: 28px; }
+.md-table-wrap > .md-table-actions { position: absolute; top: 0; inset-inline-end: 0; }
+.md-table-expand {
+    appearance: none; border: 0; border-radius: 5px; padding: 3px 7px;
+    background: transparent; color: var(--secondary, var(--text));
+    font: inherit; font-size: 13px; cursor: pointer;
+}
+.md-table-expand:hover { background: var(--code-bg); color: var(--text); }
+.md-table-expand:focus-visible { outline: none; }
+th code, td code, .cm-md-table-cell .cm-md-inline-code { overflow-wrap: inherit; word-break: inherit; }
+/* Column resize. A short divider between header cells shows where to
+   grab a column edge; the edge under the pointer is darker, and the last
+   edge has a divider only then. A border, not a 1px background, so
+   WebKit snaps it to whole pixels and it stays as sharp as the row lines
+   at every zoom. :where keeps these weaker than the table window's
+   sticky header. */
+@media screen {
+    :where(.md-table-wrap, .md-table-scroll) > table > thead th { position: relative; }
+    :where(.md-table-wrap, .md-table-scroll) > table > thead th::after {
+        content: '';
+        position: absolute;
+        inset-inline-end: 0;
+        top: 25%;
+        bottom: 25%;
+        border-inline-end: 1px solid transparent;
+    }
+    :where(.md-table-wrap, .md-table-scroll) > table > thead th:not(:last-child)::after { border-color: var(--grid); }
+    :where(.md-table-wrap, .md-table-scroll) > table > thead th.mdp-column-edge-active::after { border-color: var(--secondary); }
+    .md-table-scroll {
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-x: contain;
+    }
+    table.mdp-columns-resized { display: table; table-layout: fixed; max-width: none; }
+    table.mdp-columns-resized :is(th, td) { overflow-wrap: anywhere; }
+    /* The hover cursor sits on the one cell under the pointer: a class on
+       the root would restyle the whole page at each edge crossing. */
+    thead th.mdp-column-edge-active, html.mdp-column-resizing * { cursor: col-resize !important; }
+    html.mdp-column-resizing { -webkit-user-select: none; user-select: none; }
+}
+html.md-preview-print-fidelity :is(.md-table-wrap, .md-table-scroll) > table > thead th::after { content: none; }
+html.md-preview-print-fidelity table.mdp-columns-resized {
+    display: block; table-layout: auto; max-width: 100%; width: auto !important;
+}
+html.md-preview-print-fidelity colgroup[data-mdp-resize] { display: none; }
+@media print {
+    table.mdp-columns-resized { width: auto !important; }
+    colgroup[data-mdp-resize] { display: none; }
+}
+html.md-preview-print-fidelity .md-table-actions { display: none; }
+html.md-preview-print-fidelity .md-table-wrap { padding-top: 0; }
+@media print {
+    .md-table-actions { display: none !important; }
+    .md-table-wrap { padding-top: 0; }
+}
+.cm-md-table {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.88em;
+}
+.cm-md-table-widget {
+    position: relative;
+    width: fit-content;
+    /* Outer spacing comes from the block separator lines, matching
+       the preview's table margin. */
+    margin: 0;
+    max-width: 100%;
+    overflow: visible;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+}
+.cm-md-table-widget:focus {
+    outline: none;
+}
+.cm-md-table-scroll {
+    width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
+}
+.cm-md-table-grid {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+}
+.cm-md-table-grid th,
+.cm-md-table-grid td {
+    padding: 0;
+    border-top: 1px solid var(--grid);
+    border-bottom: 1px solid var(--grid);
+    text-align: left;
+    vertical-align: top;
+}
+.cm-md-table-grid th {
+    font-weight: 600;
+}
+.cm-md-table-cell {
+    min-height: calc(15px * 1.6);
+    padding: 8px 12px;
+    outline: none;
+    white-space: pre-wrap;
+    overflow-wrap: normal;
+    /* Keep short CJK labels whole, like the reader. The rendered cell
+       carries <wbr> after CJK punctuation; the Markdown source shown
+       while editing does not, so it wraps normally. */
+    word-break: keep-all;
+    cursor: text;
+}
+.cm-md-table-cell[data-table-editing] { word-break: normal; }
+.cm-md-table-grid th .cm-md-table-cell[data-placeholder]:empty::before {
+    content: attr(data-placeholder);
+    color: var(--secondary);
+    font-weight: 400;
+    opacity: 0.72;
+    pointer-events: none;
+}
+/* Match the document's quiet, text-first editing surface. The caret
+   identifies the insertion point; a tint marks the active cell. */
+.cm-md-table-cell:focus {
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.cm-md-table-cell.is-table-part-selected {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+/* Page scrolling lets WebKit own the native toolbar backdrop.
+   The macOS 15 editor keeps its internal scroller. */
+html[data-page-scrolling="true"],
+html[data-page-scrolling="true"] body {
+    height: auto;
+    overflow: visible;
+}
+html[data-page-scrolling="true"] {
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+html[data-page-scrolling="true"] #editor,
+html[data-page-scrolling="true"] .cm-editor { height: auto; }
+html[data-page-scrolling="true"] #editor .cm-scroller { overflow: visible; }
+/* Plain source mode: the file as text, in the code font, with
+   every Markdown marker visible. Lines carry no preview classes
+   here, so only the token colors below apply. */
+#editor .cm-md-source .cm-scroller {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace !important;
+    font-size: 0.923em;
+    /* Code spacing, tighter than the reading line height. */
+    line-height: 1.4;
+    tab-size: 4;
+    /* No page gutters: the number column sits on the pane's edge,
+       and the first line starts at the top of the pane. */
+    padding-inline: 0;
+    padding-top: 8px;
+}
+/* Source reads like code: numbers on the left edge and text that
+   starts beside them and uses the full width, not a centered column. */
+#editor .cm-md-source .cm-gutters {
+    background: transparent;
+    border: none;
+    color: var(--tertiary);
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    -webkit-user-select: none;
+    /* Room for the rounded end of the current-line band. */
+    margin-left: 6px;
+}
+#editor .cm-md-source .cm-content {
+    margin: 0;
+    max-width: none;
+    padding-right: 8px;
+    /* Room to scroll past the end, until the last line is in the
+       middle of the pane, so the end of the file is not read or
+       typed at the bottom edge of the window. */
+    padding-bottom: calc((100vh - var(--mdp-top-inset, 0px) / var(--mdp-chrome-zoom, 1)) / 2);
+}
+/* The text gap is line padding, not content padding, so the
+   current-line band joins the number column without a break. */
+#editor .cm-md-source .cm-line { padding: 0 8px 0 var(--src-line-start); }
+/* Smaller numbers on the text baseline: the gutter keeps the text
+   line height, so a number's line box must not shrink with its font. */
+#editor .cm-md-source .cm-lineNumbers .cm-gutterElement {
+    padding: 0 10px 0 8px;
+    min-width: 3ch;
+    font-size: 0.917em;
+    line-height: calc(1.4 / 0.917);
+}
+/* One band across the number and the text of the line with the caret. */
+#editor .cm-md-source .cm-activeLineGutter {
+    background: var(--src-active-line);
+    border-radius: 5px 0 0 5px;
+    color: var(--text);
+}
+#editor .cm-md-source .cm-activeLine {
+    background: var(--src-active-line);
+    border-radius: 0 5px 5px 0;
+}
+#editor .cm-md-source {
+    --src-active-line: color-mix(in srgb, var(--text) 7%, transparent);
+    /* Also the base of the hanging indent the bundle sets on a line. */
+    --src-line-start: 4px;
+}
+.cm-src-heading { font-weight: 600; }
+.cm-src-strong { font-weight: 600; }
+.cm-src-emphasis { font-style: italic; }
+.cm-src-strikethrough { text-decoration: line-through; }
+.cm-src-link { color: var(--link); }
+.cm-src-title { color: var(--hl-string); }
+.cm-src-label { color: var(--hl-type); }
+.cm-src-quote { color: var(--secondary); }
+.cm-src-comment { color: var(--hl-comment); }
+.cm-src-escape { color: var(--hl-number); }
+.cm-src-mark { color: var(--secondary); font-weight: 400; font-style: normal; }
+.hl-keyword { color: var(--hl-keyword); }
+.hl-string { color: var(--hl-string); }
+.hl-comment { color: var(--hl-comment); }
+.hl-number { color: var(--hl-number); }
+.hl-type { color: var(--hl-type); }
+.hl-function { color: var(--hl-function); }
+.hl-property { color: var(--hl-variable); }
+.hl-attribute { color: var(--hl-attribute); }
+.hl-builtin { color: var(--hl-builtin); }
+.hl-declaration { color: var(--hl-declaration); }
+.hl-meta { color: var(--hl-preprocessor); }
+.hl-plain { color: var(--hl-plain); }

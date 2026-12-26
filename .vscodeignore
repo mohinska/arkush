@@ -1,0 +1,12 @@
+.vscode/**
+node_modules/**
+src/**
+webview/**
+tools/**
+test/**
+samples/**
+tsconfig.json
+.gitignore
+**/*.map
+*.vsix
+TODO.md

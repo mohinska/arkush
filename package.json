@@ -1,0 +1,94 @@
+{
+  "name": "markdown-preview-vscode",
+  "displayName": "Markdown Preview",
+  "description": "Read and edit Markdown in VS Code the way the Markdown Preview app for macOS does it.",
+  "version": "0.1.0",
+  "publisher": "mohinska",
+  "private": true,
+  "license": "MIT",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Other"],
+  "keywords": ["markdown", "preview", "editor", "wysiwyg", "mermaid"],
+  "icon": "media/icon.png",
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "mdPreview.editor",
+        "displayName": "Markdown Preview",
+        "selector": [
+          { "filenamePattern": "*.md" },
+          { "filenamePattern": "*.markdown" },
+          { "filenamePattern": "*.mdown" },
+          { "filenamePattern": "*.mdx" }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      { "command": "mdPreview.open", "title": "Open in Markdown Preview", "category": "Markdown Preview", "icon": "$(open-preview)" },
+      { "command": "mdPreview.openAsText", "title": "Open in Text Editor", "category": "Markdown Preview", "icon": "$(go-to-file)" },
+      { "command": "mdPreview.toggleMode", "title": "Toggle Read / Edit Mode", "category": "Markdown Preview" },
+      { "command": "mdPreview.toggleSource", "title": "Toggle Markdown Source", "category": "Markdown Preview" },
+      { "command": "mdPreview.toggleOutline", "title": "Toggle Outline", "category": "Markdown Preview" },
+      { "command": "mdPreview.find", "title": "Find", "category": "Markdown Preview" },
+      { "command": "mdPreview.makeDefault", "title": "Use as Default Editor for Markdown", "category": "Markdown Preview" }
+    ],
+    "keybindings": [
+      { "command": "mdPreview.toggleMode", "key": "ctrl+e", "mac": "cmd+e", "when": "activeCustomEditorId == 'mdPreview.editor'" },
+      { "command": "mdPreview.toggleSource", "key": "ctrl+alt+e", "mac": "cmd+alt+e", "when": "activeCustomEditorId == 'mdPreview.editor'" },
+      { "command": "mdPreview.find", "key": "ctrl+f", "mac": "cmd+f", "when": "activeCustomEditorId == 'mdPreview.editor'" }
+    ],
+    "menus": {
+      "editor/title": [
+        { "command": "mdPreview.open", "when": "editorLangId == markdown && !activeCustomEditorId && !isInDiffEditor", "group": "navigation@0" },
+        { "command": "mdPreview.openAsText", "when": "activeCustomEditorId == 'mdPreview.editor'", "group": "navigation@0" }
+      ],
+      "explorer/context": [
+        { "command": "mdPreview.open", "when": "resourceLangId == markdown", "group": "navigation@50" }
+      ],
+      "commandPalette": [
+        { "command": "mdPreview.open", "when": "editorLangId == markdown" },
+        { "command": "mdPreview.openAsText", "when": "activeCustomEditorId == 'mdPreview.editor'" },
+        { "command": "mdPreview.toggleMode", "when": "activeCustomEditorId == 'mdPreview.editor'" },
+        { "command": "mdPreview.toggleSource", "when": "activeCustomEditorId == 'mdPreview.editor'" },
+        { "command": "mdPreview.toggleOutline", "when": "activeCustomEditorId == 'mdPreview.editor'" },
+        { "command": "mdPreview.find", "when": "activeCustomEditorId == 'mdPreview.editor'" }
+      ]
+    },
+    "configuration": {
+      "title": "Markdown Preview",
+      "properties": {
+        "mdPreview.defaultMode": { "type": "string", "enum": ["read", "edit"], "default": "read", "description": "The mode a document opens in." },
+        "mdPreview.theme": {
+          "type": "string",
+          "enum": ["Original", "VS Code", "Quiet", "Paper", "Bold", "Calm", "Focus", "Graphite", "Dusk", "Midnight"],
+          "default": "Original",
+          "description": "The reading theme. Original follows VS Code's light or dark appearance; VS Code takes its colors from the current color theme."
+        },
+        "mdPreview.zoom": { "type": "number", "default": 100, "minimum": 50, "maximum": 300, "description": "Text zoom, in percent." },
+        "mdPreview.fullWidth": { "type": "boolean", "default": false, "description": "Let the text use the whole width instead of an 820 px column." },
+        "mdPreview.showOutline": { "type": "boolean", "default": true, "description": "Show the document outline." },
+        "mdPreview.textAlignment": { "type": "string", "enum": ["automatic", "left", "center", "right", "justify"], "default": "automatic", "description": "Alignment of prose in Read Mode." },
+        "mdPreview.strictLineBreaks": { "type": "boolean", "default": false, "description": "Join single source line breaks into one paragraph in Read Mode, as CommonMark does." }
+      }
+    }
+  },
+  "scripts": {
+    "sync": "node tools/sync-upstream.mjs",
+    "build": "node tools/build.mjs",
+    "watch": "node tools/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository --no-rewrite-relative-links"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.0",
+    "markdown-it": "^15.2.1",
+    "typescript": "^5.6.0"
+  }
+}
