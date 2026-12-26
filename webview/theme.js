@@ -1,55 +1,22 @@
-// The app's reading themes and the page's color scheme.
-import tokens from "../media/upstream/tokens.json";
+// Two looks, GitHub's light and dark (media/github.css). "auto" follows VS Code.
+export const themes = [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]];
 
-export const themeNames = ["Original", "VS Code", ...Object.keys(tokens.themes).filter((name) => name !== "Original")];
-
-const vscodeTheme = {
-  flavor: "system",
-  palette: {
-    background: "var(--vscode-editor-background)",
-    code: "var(--vscode-textCodeBlock-background, var(--vscode-editorWidget-background))",
-    text: "var(--vscode-editor-foreground)",
-    accent: "var(--vscode-textLink-foreground)",
-  },
-  font: "system",
-};
-
-const themeNamed = (name) => (name === "VS Code" ? vscodeTheme : tokens.themes[name] ?? tokens.themes.Original);
-
-/** The page color of a theme, for its swatch in the menu. */
-export function swatch(name) {
-  const theme = themeNamed(name);
-  const background = theme.palette?.background ?? theme.background[editorScheme()];
-  return { background, text: theme.palette?.text ?? (editorScheme() === "dark" ? "#F5F5F7" : "#000000"), font: tokens.fonts[theme.font], bold: theme.bold };
-}
-
-function editorScheme() {
+export function schemeOf(theme) {
+  if (theme === "light" || theme === "dark") return theme;
   const { classList } = document.body;
   return classList.contains("vscode-light") || classList.contains("vscode-high-contrast-light") ? "light" : "dark";
 }
 
-const style = document.createElement("style");
+export const applyTheme = (theme) => { document.documentElement.dataset.mdpColorScheme = schemeOf(theme); };
 
-export function applyTheme(name) {
-  if (!style.isConnected) document.head.append(style);
-  const theme = themeNamed(name);
-  const scheme = theme.flavor === "system" ? editorScheme() : theme.flavor;
-  const root = document.documentElement;
-  root.dataset.mdpColorScheme = scheme;
-  const { palette } = theme;
-  const background = palette?.background ?? theme.background[scheme];
-  const codeSize = theme.font === "monospace" ? "1em" : tokens.serifFonts.includes(theme.font) ? "0.86em" : "0.9em";
-  // The first rules are macOS's label and separator colors, which only WebKit names.
-  style.textContent = `:root:root {
-    --text: ${palette?.text ?? (scheme === "dark" ? "rgba(255, 255, 255, 0.85)" : "#000")};
-    --secondary: light-dark(rgba(0, 0, 0, 0.5), rgba(255, 255, 255, 0.55));
-    --tertiary: light-dark(rgba(0, 0, 0, 0.26), rgba(255, 255, 255, 0.25));
-    --quote-border: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.1));
-    --grid: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.1));
-    --mdp-page-bg: ${background};
-    --mdp-doc-font: ${tokens.fonts[theme.font]};
-    --mdp-code-font-size: ${codeSize};
-    --mdp-body-weight: ${theme.bold ? 600 : 400};
-    ${palette ? `--link: ${palette.accent}; --code-bg: ${palette.code}; --mdp-code-block-fill: ${palette.code};` : ""}
-  }`;
+/** The other look than the one on screen. */
+export const otherTheme = (theme) => (schemeOf(theme) === "dark" ? "light" : "dark");
+
+/** The row of the reading options. */
+export const themeRow = `<div class="mdp-row"><span>Theme</span><div class="mdp-segmented" role="radiogroup" aria-label="Theme">${
+  themes.map(([value, title]) => `<button data-theme="${value}" role="radio">${title}</button>`).join("")}</div></div>`;
+
+export function markTheme(theme) {
+  const known = themes.some(([value]) => value === theme) ? theme : "auto";
+  for (const button of document.querySelectorAll("[data-theme]")) button.setAttribute("aria-checked", String(button.dataset.theme === known));
 }

@@ -2,9 +2,11 @@
 
 ## Viewers
 
-- [ ] **PDF.** Outline, find, zoom and themes, with the same quiet look.
-- [ ] **CSV and TSV.** A clean table: sticky header, column resize, sorting, find.
-- [ ] **XLSX.** Sheets as tabs, in the same table as CSV. Read-only at first.
+- [x] **PDF.** Outline, find, zoom, light and dark; highlights saved to the file at once, with undo and redo.
+- [ ] **PDF, later:** drawing and basic editing tools.
+- [x] **CSV and TSV.** A clean table: sticky header, column resize, sorting, find.
+- [x] **XLSX.** Sheets as tabs, in the same table as CSV. Read-only at first.
+- [x] **Parquet.** In the same table. Read-only.
 - [ ] **JSONL.** One record per row, with a record opening as a tree. Must stay fast on large files.
 
 Every viewer has all of its actions on the keyboard, like the Markdown editor.
@@ -17,7 +19,7 @@ Every viewer has all of its actions on the keyboard, like the Markdown editor.
 - [ ] Check that the name Arkush is free there, and that the credits and licenses of Markdown Preview and the libraries are complete.
 - [ ] Security review: the content security policy, sanitizing of raw HTML in documents, links and commands, local file access, `npm audit`.
 - [ ] Declare what works in untrusted and virtual workspaces (`capabilities` in `package.json`).
-- [ ] Tests in a real VS Code on macOS, Windows and Linux in GitHub Actions, run before every release.
+- [ ] `npm run test:ui` and tests in a real VS Code on macOS, Windows and Linux in GitHub Actions, run before every release.
 - [ ] Publish from GitHub Actions on a version tag. The token is a repository secret, never a file.
 - [ ] After publishing: self-update through the Marketplace instead of `npm run auto`.
 - [ ] Verified publisher (the blue check): needs an own domain and six months in good standing.

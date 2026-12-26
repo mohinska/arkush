@@ -395,6 +395,9 @@ function createParser() {
     if (token.level !== 0 || !token.map) return "";
     let count = 0;
     while (env.lines[token.map[0] - 1 - count] !== undefined && !env.lines[token.map[0] - 1 - count].trim()) count++;
+    // The later lines of a formula are blank only here, where one word stands for it.
+    const math = /MdPreviewMathBlock(\d+)Token/.exec(env.lines[token.map[0] - 1 - count] ?? "");
+    if (math) count = Math.max(count - env.math[math[1]].lines + 1, 0);
     return '<div class="md-source-blank-line" aria-hidden="true"></div>\n'.repeat(count);
   };
   for (const [type, attributes] of Object.entries({
@@ -416,9 +419,10 @@ function createParser() {
     };
   }
   rules.list_item_open = (list, index, _options, env) => {
-    const { meta } = list[index];
-    if (meta?.task === undefined) return `<li${range(list[index], env)}>`;
-    return `<li class="task-list-item"${range(list[index], env)}><input type="checkbox" class="task-list-item-checkbox"${meta.task ? ' checked=""' : ""} /> `;
+    const { meta, map } = list[index];
+    const spaced = list[index - 1]?.type === "list_item_close" && map && !env.lines[map[0] - 1]?.replace(/[>\s]/g, "");
+    if (meta?.task === undefined) return `<li${spaced ? ' class="md-spaced"' : ""}${range(list[index], env)}>`;
+    return `<li class="task-list-item${spaced ? " md-spaced" : ""}"${range(list[index], env)}><input type="checkbox" class="task-list-item-checkbox"${meta.task ? ' checked=""' : ""} /> `;
   };
   rules.blockquote_open = (list, index, options, env) => {
     const token = list[index];
@@ -469,7 +473,7 @@ const parser = createParser();
 
 function renderBody(markdown, offset, options) {
   const math = extractMath(markdown);
-  const env = { offset, strict: options.strictLineBreaks, lines: math.markdown.split("\n") };
+  const env = { offset, strict: options.strictLineBreaks, lines: math.markdown.split("\n"), math: math.blocks };
   return renderMath(parser.render(math.markdown, env), math);
 }
 

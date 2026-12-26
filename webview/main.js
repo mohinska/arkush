@@ -3,7 +3,7 @@ import { editorExtras } from "./editorExtras.js";
 import { icon } from "./icons.js";
 import { outline, render, toggleTask } from "./render.js";
 import { keyLabel, matches as matchesKey } from "./keys.js";
-import { applyTheme, swatch, themeNames } from "./theme.js";
+import { applyTheme, markTheme, otherTheme, themeRow } from "./theme.js";
 
 const vscode = acquireVsCodeApi();
 const post = (message) => vscode.postMessage(message);
@@ -55,7 +55,7 @@ document.body.insertAdjacentHTML("beforeend", `
     <div class="mdp-row"><span>Width</span>
       <div class="mdp-segmented" role="radiogroup"><button data-width="fixed" role="radio">Fixed</button><button data-width="full" role="radio">Full</button></div>
     </div>
-    <div class="mdp-themes" role="radiogroup" aria-label="Theme"></div>
+    ${themeRow}
     <button class="mdp-all-keys" data-act="shortcuts"><span>Keyboard shortcuts</span><kbd data-label="showShortcuts"></kbd></button>
   </div>
 </header>
@@ -304,7 +304,8 @@ async function openEditor() {
         });
         post({ type: "pasteImage", data: url.slice(url.indexOf(",") + 1), from, to });
       },
-      spacing: MdpEditorHost.spacing,
+      // Heights of the blank lines before each kind of block, as in media/github.css.
+      spacing: { line: 24, blankGap: 0, paragraph: 16, math: 16, quote: 16, alert: 16, table: 16, hr: 24 },
       extensions: editorExtras,
     });
     editorHost.querySelector(".cm-scroller").addEventListener("scroll", markCurrentHeading, { passive: true });
@@ -662,22 +663,6 @@ findBar.addEventListener("click", (event) => {
 const ZOOM_STOPS = [50, 75, 85, 100, 115, 125, 150, 175, 200, 250, 300];
 const save = (key, value) => { applySettings({ ...settings, [key]: value }); post({ type: "setting", key, value }); };
 
-$(".mdp-themes").replaceChildren(...themeNames.map((name) => {
-  const button = document.createElement("button");
-  button.role = "radio";
-  button.dataset.theme = name;
-  button.innerHTML = '<span class="mdp-swatch">Aa</span><span></span>';
-  button.lastChild.textContent = name;
-  return button;
-}));
-
-function paintSwatches() {
-  for (const button of $$("[data-theme]")) {
-    const { background, text: color, font, bold } = swatch(button.dataset.theme);
-    Object.assign(button.firstChild.style, { background, color, fontFamily: font, fontWeight: bold ? 700 : 400 });
-  }
-}
-
 function applySettings(next) {
   const before = settings;
   settings = next;
@@ -690,8 +675,7 @@ function applySettings(next) {
   setDrawerOpen(drawerOpen(), { focus: false });
   $(".mdp-level").textContent = `${settings.zoom}%`;
   for (const button of $$("[data-width]")) button.setAttribute("aria-checked", String((button.dataset.width === "full") === settings.fullWidth));
-  for (const button of $$("[data-theme]")) button.setAttribute("aria-checked", String(button.dataset.theme === settings.theme));
-  if (!panel.hidden) paintSwatches();
+  markTheme(settings.theme);
   if (before.strictLineBreaks !== undefined && before.strictLineBreaks !== settings.strictLineBreaks) {
     renderedText = null;
     if (mode === "read") renderReader();
@@ -700,7 +684,6 @@ function applySettings(next) {
 }
 
 function setPanelOpen(open) {
-  if (open) paintSwatches();
   panel.hidden = !open;
   $('[data-act="reading"]').setAttribute("aria-expanded", String(open));
 }
@@ -708,7 +691,6 @@ function setPanelOpen(open) {
 const zoomBy = (step) => save("zoom", step > 0
   ? ZOOM_STOPS.find((stop) => stop > settings.zoom) ?? 300
   : ZOOM_STOPS.findLast((stop) => stop < settings.zoom) ?? 50);
-const themeBy = (step) => save("theme", themeNames[(themeNames.indexOf(settings.theme) + step + themeNames.length) % themeNames.length]);
 
 panel.addEventListener("click", (event) => {
   const button = event.target.closest("button");
@@ -720,7 +702,7 @@ panel.addEventListener("click", (event) => {
   else if (zoom) zoomBy(Number(zoom));
 });
 
-// The scheme of "Original" and "VS Code" follows the window's color theme.
+// The theme "auto" follows the window's color theme.
 new MutationObserver(() => { if (settings.theme) applySettings(settings); })
   .observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
@@ -814,8 +796,7 @@ const commands = {
   zoomOut: () => zoomBy(-1),
   zoomReset: () => save("zoom", 100),
   toggleWidth: () => save("fullWidth", !settings.fullWidth),
-  nextTheme: () => themeBy(1),
-  previousTheme: () => themeBy(-1),
+  toggleTheme: () => save("theme", otherTheme(settings.theme)),
   showShortcuts,
   toggleTask: toggleTaskAtCursor,
 };
@@ -835,7 +816,7 @@ function stepFind(step) {
 const KEY_GROUPS = {
   "View": ["toggleMode", "toggleSource", "openAsText", "toggleOutline", "showShortcuts"],
   "Move and find": ["nextHeading", "previousHeading", "find", "findNext", "findPrevious"],
-  "Reading": ["zoomIn", "zoomOut", "zoomReset", "toggleWidth", "nextTheme", "previousTheme"],
+  "Reading": ["zoomIn", "zoomOut", "zoomReset", "toggleWidth", "toggleTheme"],
   "Text": ["bold", "italic", "strikethrough", "highlight", "code", "link"],
   "Blocks": ["h0", "h1", "h2", "h3", "h4", "h5", "h6", "bulletList", "orderedList", "taskList", "toggleTask", "quote", "codeBlock", "table"],
   "In a table": ["rowBelow", "rowAbove", "deleteRow", "columnAfter", "columnBefore", "deleteColumn"],

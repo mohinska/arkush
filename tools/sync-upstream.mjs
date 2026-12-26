@@ -47,8 +47,11 @@ const bundle = join(up, "scripts/editor-bundle");
 const hooked = (source) => {
   const place = "      alignInactiveHeadings,\n";
   if (source.split(place).length !== 2) throw new Error("The editor's formatted style has changed; move the hook");
-  return source.replace(place, `${place}      ...(callbacks?.extensions ? [callbacks.extensions({
-        ViewPlugin, Decoration, WidgetType, syntaxTree, pointerPreview, documentFind, currentFindTouches,
+  // GitHub's list indent is 2em, and the editor has its own number for it.
+  const box = "const MARKER_BOX_EM = 2.1\n";
+  if (!source.includes(box)) throw new Error("The editor's list indent has moved");
+  return source.replace(box, "const MARKER_BOX_EM = 2\n").replace(place, `${place}      ...(callbacks?.extensions ? [callbacks.extensions({
+        EditorView, Prec, BlockWrapper, ViewPlugin, Decoration, WidgetType, syntaxTree, pointerPreview, documentFind, currentFindTouches,
       })] : []),\n`);
 };
 execFileSync("npm", ["ci", "--no-audit", "--no-fund"], { cwd: bundle, stdio: "ignore" });

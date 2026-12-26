@@ -1,0 +1,176 @@
+/* The look of the documents: GitHub's palette and measures, light and dark, the same in Read
+   Mode and Edit Mode. Upstream's styles (loaded before) keep the structure; this file sets
+   every color and size, so a line starts at the same place in both modes.
+   Values are those of GitHub's own Markdown page (Primer). */
+
+:root:root {
+  --mdp-doc-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  --mdp-code-font: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --mdp-body-em: 16px;
+  --mdp-list-indent: 2em;
+  /* The bar (0.25em) and the space after it (1em). */
+  --mdp-quote-indent: 1.25em;
+  --mdp-list-gap: 0.55em;
+  --mdp-code-font-size: 0.85em;
+}
+:root:root[data-mdp-color-scheme="light"] {
+  color-scheme: light;
+  --mdp-page-bg: #ffffff;
+  --text: #1f2328;
+  --secondary: #59636e;
+  --tertiary: #818b98;
+  --link: #0969da;
+  --quote-border: #d1d9e0;
+  --grid: #d1d9e0;
+  --rule: rgba(209, 217, 224, 0.7);
+  --code-bg: #f6f8fa;
+  --code-border: transparent;
+  --mdp-code-block-fill: #f6f8fa;
+  --inline-code: rgba(129, 139, 152, 0.12);
+  --hl-plain: #1f2328; --hl-keyword: #cf222e; --hl-string: #0a3069; --hl-comment: #59636e; --hl-doc-keyword: #59636e;
+  --hl-number: #0550ae; --hl-type: #953800; --hl-builtin: #0550ae; --hl-declaration: #6639ba; --hl-function: #6639ba;
+  --hl-variable: #953800; --hl-preprocessor: #cf222e; --hl-attribute: #0550ae; --hl-url: #0a3069;
+  --note: #0969da; --tip: #1a7f37; --important: #8250df; --warning: #9a6700; --caution: #d1242f;
+}
+:root:root[data-mdp-color-scheme="dark"] {
+  color-scheme: dark;
+  --mdp-page-bg: #0d1117;
+  --text: #f0f6fc;
+  --secondary: #9198a1;
+  --tertiary: #656c76;
+  --link: #4493f8;
+  --quote-border: #3d444d;
+  --grid: #3d444d;
+  --rule: rgba(61, 68, 77, 0.7);
+  --code-bg: #151b23;
+  --code-border: transparent;
+  --mdp-code-block-fill: #151b23;
+  --inline-code: rgba(101, 108, 118, 0.2);
+  --hl-plain: #f0f6fc; --hl-keyword: #ff7b72; --hl-string: #a5d6ff; --hl-comment: #9198a1; --hl-doc-keyword: #9198a1;
+  --hl-number: #79c0ff; --hl-type: #ffa657; --hl-builtin: #79c0ff; --hl-declaration: #d2a8ff; --hl-function: #d2a8ff;
+  --hl-variable: #ffa657; --hl-preprocessor: #ff7b72; --hl-attribute: #79c0ff; --hl-url: #a5d6ff;
+  --note: #4493f8; --tip: #3fb950; --important: #ab7df8; --warning: #d29922; --caution: #f85149;
+}
+:is(.markdown-alert-note, .markdown-alert-info, .markdown-alert-todo, .markdown-alert-abstract) { --mdp-alert-color: var(--note); }
+:is(.markdown-alert-tip, .markdown-alert-success) { --mdp-alert-color: var(--tip); }
+:is(.markdown-alert-important, .markdown-alert-example) { --mdp-alert-color: var(--important); }
+:is(.markdown-alert-warning, .markdown-alert-question) { --mdp-alert-color: var(--warning); }
+:is(.markdown-alert-caution, .markdown-alert-failure, .markdown-alert-danger, .markdown-alert-bug) { --mdp-alert-color: var(--caution); }
+.markdown-alert-quote { --mdp-alert-color: var(--quote-border); }
+
+/* MARK: Both modes */
+
+#reader { padding: 24px 32px 48px; }
+#editor .cm-editor:not(.cm-md-source) .cm-scroller { padding: 24px 32px 0; }
+#reader article, #editor .cm-editor:not(.cm-md-source) .cm-scroller, #editor .cm-md-table-widget { font-family: var(--mdp-doc-font) !important; font-size: 16px; line-height: 1.5; }
+:is(#reader article :not(pre) > code, #editor .cm-md-inline-code) { padding: 0.2em 0.4em; border: 0; border-radius: 6px; background: var(--inline-code); font-family: var(--mdp-code-font); font-size: 0.85em; }
+:is(#reader article a:not(.footnote-backref), #editor .cm-md-link) { text-decoration: underline; text-underline-offset: 0.2rem; }
+:is(#reader article h1, #editor .cm-md-h1) { font-size: 2em; }
+:is(#reader article h2, #editor .cm-md-h2) { font-size: 1.5em; }
+:is(#reader article h3, #editor .cm-md-h3) { font-size: 1.25em; }
+:is(#reader article h4, #editor .cm-md-h4) { font-size: 1em; }
+:is(#reader article h5, #editor .cm-md-h5) { font-size: 0.875em; }
+:is(#reader article h6, #editor .cm-md-h6) { font-size: 0.85em; color: var(--secondary); }
+
+/* MARK: Read Mode. Every block has its space above it, never below. */
+
+#reader article :where(p, ul, ol, pre, .md-code-wrap, blockquote, .markdown-alert, .md-table-wrap, .md-table-scroll, .mermaid-figure, .math-display, dl) { margin: 16px 0 0; }
+#reader article :is(.md-table-wrap, .md-table-scroll) :is(.md-table-scroll, table) { margin: 0; }
+#reader article .md-code-wrap > pre { margin: 0; }
+#reader article :is(h1, h2, h3, h4, h5, h6) { margin: 24px 0 0; line-height: 1.25; }
+#reader article :is(h1, h2) { padding-bottom: 0.3em; border-bottom: 1px solid var(--rule); }
+#reader article .md-source-blank-line { height: 0; }
+#reader article .md-source-blank-line:has(+ .md-source-blank-line) { height: 24px; }
+#reader article > :first-child, #reader article > .md-source-blank-line:first-child + * { margin-top: 0 !important; }
+#reader article :where(blockquote, li, dd, .markdown-alert) > :first-child:not(li > ul, li > ol) { margin-top: 0; }
+
+#reader article :is(ul, ol) { --mdp-list-indent: 2em; padding-inline-start: calc(var(--mdp-list-indent) + var(--digits, 0) * 1ch); --digits: 0; }
+#reader article ol[data-mdp-digits="3"] { --digits: 1; }
+#reader article ol[data-mdp-digits="4"] { --digits: 2; }
+#reader article ol[data-mdp-digits="5"] { --digits: 3; }
+#reader article ol[data-mdp-digits="6"] { --digits: 4; }
+#reader article li { margin-top: 0; }
+#reader article li + li { margin-top: 4px; }
+#reader article li > :is(ul, ol) { margin-top: 4px; }
+/* An item with a blank line above it in the source. */
+#reader article li.md-spaced { margin-top: 16px; }
+#reader article ol > li::marker { color: var(--text); }
+#reader article ul > li:not(.task-list-item)::before { border-color: var(--text); border-width: 0.17em; top: calc(0.5lh - 0.17em); }
+#reader article ul ul > li:not(.task-list-item)::before { border-width: 1px; width: 0.24em; height: 0.24em; }
+#reader article li.task-list-item:has(> input:checked) > :not(ul, ol) { color: inherit; }
+
+#reader article blockquote { padding: 0 1em 0 var(--mdp-quote-indent); color: var(--secondary); }
+#reader article blockquote::before { inset: 0 auto 0 0; border-width: 0.25em; border-radius: 0; }
+#reader article .markdown-alert { position: relative; padding: 8px 1em 8px var(--mdp-quote-indent); border: 0; border-radius: 0; background: none; box-shadow: inset 4px 0 0 var(--mdp-alert-color); color: var(--text); }
+#reader article .markdown-alert-title { font-size: 1em; font-weight: 500; line-height: 1; }
+#reader article .markdown-alert > .markdown-alert-title + * { margin-top: 16px; }
+
+#reader article :is(pre, .md-code-wrap) { border: 0; border-radius: 6px; background: var(--mdp-code-block-fill); }
+#reader article .md-code-wrap > pre { background: none; }
+#reader article pre code { font-family: var(--mdp-code-font); font-size: 0.85em; line-height: 1.45; }
+#reader article .footnotes { margin-top: 24px; font-size: 0.875em; }
+#reader article .footnotes hr { height: 1px; margin: 0 0 16px; }
+#reader article hr { height: 4px; margin: 24px 0 0; background: var(--grid); }
+
+:is(#reader article, .mdp-table-dialog) :is(th, td) { padding: 6px 13px; border: 1px solid var(--grid); }
+:is(#reader article, .mdp-table-dialog) tbody tr:nth-child(2n) { background: var(--code-bg); }
+#reader article .md-frontmatter :is(th, td) { padding: 0.28em 0; border: 0; }
+#reader article .md-frontmatter tr { background: none !important; }
+#reader article .md-frontmatter { margin-bottom: 0; }
+
+/* MARK: Edit Mode. The heights of blank lines come from `spacing` (webview/main.js). */
+
+#editor .cm-editor:not(.cm-md-source) .cm-content { max-width: var(--mdp-column-width); }
+#editor .cm-content > :is(.cm-md-h1, .cm-md-h2, .cm-md-h3, .cm-md-h4, .cm-md-h5, .cm-md-h6) { padding-top: 24px; }
+#editor .cm-content > :is(.cm-md-h1, .cm-md-h2, .cm-md-h3, .cm-md-h4, .cm-md-h5, .cm-md-h6):is(.cm-md-heading-after-blank, :first-child) { padding-top: 0; }
+#editor .cm-content > :is(.cm-md-h1, .cm-md-h2) { position: relative; padding-bottom: calc(0.3em + 1px + var(--cm-md-block-gap, 0px)) !important; }
+#editor .cm-content > :is(.cm-md-h1, .cm-md-h2)::after { content: ""; position: absolute; inset: auto 0 var(--cm-md-block-gap, 0px); border-bottom: 1px solid var(--rule); }
+
+#editor .cm-md-list-item { padding-inline-start: 2em; text-indent: -2em; }
+#editor .cm-md-list-item-gap { padding-top: 4px; }
+#editor :is(.cm-md-bullet, .cm-md-bullet-source, .cm-md-ordered, .cm-md-ordered-source) { width: 2em; }
+#editor .cm-md-bullet { padding-inline-end: var(--mdp-list-gap); }
+#editor .cm-md-bullet::after { inset-inline-start: calc(100% - var(--mdp-list-gap) - 0.34em); top: calc(50% - 0.17em); border: 0.17em solid var(--text); }
+#editor .mdp-depth-2 .cm-md-bullet::after { width: 0.24em; height: 0.24em; border-width: 1px; }
+#editor .cm-md-ordered { color: var(--text); }
+#editor .cm-md-task-completed { color: inherit; }
+
+/* Quotations, callouts, and everything nested in them or in a list: webview/editorExtras.js
+   works out where a line starts and which bars run beside it. */
+#editor#editor .cm-content .cm-line.mdp-nested { padding-inline-end: 0 !important; background-repeat: no-repeat !important; background-size: 4px calc(100% - var(--cm-md-block-gap, 0px)) !important; }
+#editor#editor .cm-content .cm-line.cm-md-quote:where(:not(.cm-md-codeblock)) { padding-top: 0; padding-bottom: var(--cm-md-block-gap, 0px); }
+#editor#editor .cm-content .cm-line.mdp-gap { height: var(--gap) !important; min-height: 0; padding: 0; line-height: 0 !important; overflow: hidden; }
+#editor#editor .cm-content .mdp-nest { background-repeat: no-repeat; background-size: 4px 100%; }
+#editor#editor .cm-content .cm-line.cm-md-quote.mdp-in-callout { color: var(--text); }
+#editor#editor .cm-content .cm-line.mdp-callout-first { padding-top: 8px; padding-bottom: calc(16px + var(--cm-md-block-gap, 0px)); color: var(--mdp-alert-color) !important; font-weight: 500; line-height: 1; }
+#editor#editor .cm-content .cm-line.mdp-callout-last { padding-bottom: calc(8px + var(--cm-md-block-gap, 0px)); }
+#editor#editor .cm-content .cm-line.cm-md-list-item-gap.cm-md-quote:not(.mdp-callout-first) { padding-top: 4px; }
+#editor#editor .cm-content .cm-line.mdp-adjacent.mdp-adjacent { padding-top: 16px; }
+#editor#editor .cm-content .cm-line.cm-md-codeblock.cm-md-quote { padding-block: 0; color: var(--text); }
+#editor#editor .cm-content .cm-line.cm-md-codeblock-first.cm-md-quote { padding-top: 16px; }
+#editor#editor .cm-content .cm-line.cm-md-codeblock-first.cm-md-quote:has(.cm-md-code-language) { padding-top: 44px; }
+#editor#editor .cm-content .cm-line.cm-md-codeblock-last.cm-md-quote { padding-bottom: 16px; }
+
+#editor#editor .cm-content .cm-md-code-card { border: 0; border-radius: 6px; }
+#editor#editor .cm-content .cm-md-codeblock { font-family: var(--mdp-code-font); font-size: 0.85em; line-height: 1.45; }
+#editor#editor .cm-content .cm-md-codeblock.cm-md-quote { background: none !important; }
+#editor#editor .cm-content .cm-md-frontmatter { font-size: 0.85em; border-radius: 0; background: var(--code-bg); }
+#editor#editor .cm-content .cm-md-rule-line { height: 4px; }
+#editor#editor .cm-content .cm-md-hr { border-top: 4px solid var(--grid); }
+
+#editor#editor .cm-content .cm-md-table-grid :is(th, td) { border: 1px solid var(--grid); }
+#editor#editor .cm-content .cm-md-table-grid tbody tr:nth-child(2n) { background: var(--code-bg); }
+/* The Expand button hangs beside the table instead of holding a row above it. */
+#editor#editor .cm-content .cm-md-table-widget { margin-top: 0; padding-top: 0; }
+#editor#editor .cm-content .cm-md-table-widget .md-table-actions { position: absolute; inset: 0 auto auto 100%; }
+#editor#editor .cm-content .cm-md-table-cell { min-height: 24px; padding: 6px 13px; }
+
+.mdp-callout-label .markdown-alert-icon { width: 1em; height: 1em; margin-inline-end: 0.5em; vertical-align: -0.125em; margin-block: -2px; fill: currentColor; }
+.mdp-footnote-ref { padding: 0 0.12em; color: var(--link); font-size: 0.75em; line-height: 0; vertical-align: super; cursor: pointer; }
+#editor .cm-line.mdp-footnote { font-size: 0.875em; }
+.mdp-footnote-number { margin-inline-end: 0.5em; color: var(--secondary); }
+
+@media (max-width: 860px) {
+  #reader { padding-inline: 24px; }
+  #editor .cm-editor:not(.cm-md-source) .cm-scroller { padding-inline: 24px; }
+}

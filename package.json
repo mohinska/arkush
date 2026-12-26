@@ -1,7 +1,7 @@
 {
   "name": "arkush",
   "displayName": "Arkush",
-  "description": "Documents in VS Code as calm, finished pages. Markdown first; PDF, CSV, XLSX and JSONL are on the way.",
+  "description": "Documents in VS Code as calm, finished pages: Markdown, PDF, CSV, XLSX and Parquet. JSONL is on the way.",
   "version": "0.3.0",
   "publisher": "mohinska",
   "private": true,
@@ -14,6 +14,11 @@
   ],
   "keywords": [
     "markdown",
+    "pdf",
+    "csv",
+    "xlsx",
+    "parquet",
+    "viewer",
     "preview",
     "editor",
     "wysiwyg",
@@ -39,6 +44,48 @@
           },
           {
             "filenamePattern": "*.mdx"
+          }
+        ],
+        "priority": "option"
+      },
+      {
+        "viewType": "arkush.pdf",
+        "displayName": "Arkush",
+        "selector": [
+          {
+            "filenamePattern": "*.pdf"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "arkush.table",
+        "displayName": "Arkush",
+        "selector": [
+          {
+            "filenamePattern": "*.xlsx"
+          },
+          {
+            "filenamePattern": "*.xlsm"
+          },
+          {
+            "filenamePattern": "*.parquet"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "arkush.csv",
+        "displayName": "Arkush",
+        "selector": [
+          {
+            "filenamePattern": "*.csv"
+          },
+          {
+            "filenamePattern": "*.tsv"
+          },
+          {
+            "filenamePattern": "*.tab"
           }
         ],
         "priority": "option"
@@ -118,13 +165,8 @@
         "category": "Arkush"
       },
       {
-        "command": "arkush.nextTheme",
-        "title": "Next Theme",
-        "category": "Arkush"
-      },
-      {
-        "command": "arkush.previousTheme",
-        "title": "Previous Theme",
+        "command": "arkush.toggleTheme",
+        "title": "Light or Dark Theme",
         "category": "Arkush"
       },
       {
@@ -266,6 +308,101 @@
         "command": "arkush.makeDefault",
         "title": "Use as Default Editor for Markdown",
         "category": "Arkush"
+      },
+      {
+        "command": "arkush.color1",
+        "title": "Highlight in Yellow",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.color2",
+        "title": "Highlight in Green",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.color3",
+        "title": "Highlight in Blue",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.color4",
+        "title": "Highlight in Pink",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.color5",
+        "title": "Highlight in Red",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.deleteHighlight",
+        "title": "Delete the Selected Highlight",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.undo",
+        "title": "Undo",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.redo",
+        "title": "Redo",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.nextPage",
+        "title": "Next Page",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.previousPage",
+        "title": "Previous Page",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.goToPage",
+        "title": "Go to Page",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.togglePageColors",
+        "title": "Original or Theme Page Colors",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.sortColumn",
+        "title": "Sort by the Current Column",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.toggleHeader",
+        "title": "First Row as Header",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.expandCell",
+        "title": "Show the Whole Cell",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.fitColumns",
+        "title": "Fit the Column Widths",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.nextSheet",
+        "title": "Next Sheet",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.previousSheet",
+        "title": "Previous Sheet",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.makeTablesDefault",
+        "title": "Use as Default Viewer for CSV and TSV",
+        "category": "Arkush"
       }
     ],
     "keybindings": [
@@ -285,31 +422,31 @@
         "command": "arkush.openAsText",
         "key": "ctrl+alt+m",
         "mac": "cmd+alt+m",
-        "when": "activeCustomEditorId == 'arkush.editor'"
+        "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.open",
         "key": "ctrl+alt+m",
         "mac": "cmd+alt+m",
-        "when": "editorLangId == markdown && editorTextFocus && !activeCustomEditorId"
+        "when": "(editorLangId == markdown || resourceExtname =~ /^\\.(csv|tsv|tab)$/i) && editorTextFocus && !activeCustomEditorId"
       },
       {
         "command": "arkush.find",
         "key": "ctrl+f",
         "mac": "cmd+f",
-        "when": "activeCustomEditorId == 'arkush.editor'"
+        "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.findNext",
         "key": "ctrl+g",
         "mac": "cmd+g",
-        "when": "activeCustomEditorId == 'arkush.editor'"
+        "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.findPrevious",
         "key": "ctrl+shift+g",
         "mac": "cmd+shift+g",
-        "when": "activeCustomEditorId == 'arkush.editor'"
+        "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.nextHeading",
@@ -327,25 +464,25 @@
         "command": "arkush.toggleOutline",
         "key": "ctrl+alt+o",
         "mac": "cmd+alt+o",
-        "when": "activeCustomEditorId == 'arkush.editor'"
+        "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf'"
       },
       {
         "command": "arkush.zoomIn",
         "key": "ctrl+alt+=",
         "mac": "cmd+alt+=",
-        "when": "activeCustomEditorId == 'arkush.editor'"
+        "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.zoomOut",
         "key": "ctrl+alt+-",
         "mac": "cmd+alt+-",
-        "when": "activeCustomEditorId == 'arkush.editor'"
+        "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.zoomReset",
         "key": "ctrl+shift+0",
         "mac": "cmd+shift+0",
-        "when": "activeCustomEditorId == 'arkush.editor'"
+        "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.toggleWidth",
@@ -354,22 +491,16 @@
         "when": "activeCustomEditorId == 'arkush.editor'"
       },
       {
-        "command": "arkush.nextTheme",
+        "command": "arkush.toggleTheme",
         "key": "ctrl+alt+]",
         "mac": "cmd+alt+]",
-        "when": "activeCustomEditorId == 'arkush.editor'"
-      },
-      {
-        "command": "arkush.previousTheme",
-        "key": "ctrl+alt+[",
-        "mac": "cmd+alt+[",
-        "when": "activeCustomEditorId == 'arkush.editor'"
+        "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.showShortcuts",
         "key": "ctrl+alt+/",
         "mac": "cmd+alt+/",
-        "when": "activeCustomEditorId == 'arkush.editor'"
+        "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.bold",
@@ -393,7 +524,7 @@
         "command": "arkush.highlight",
         "key": "ctrl+shift+h",
         "mac": "cmd+shift+h",
-        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        "when": "(activeCustomEditorId == 'arkush.editor' && arkush.mode == edit) || activeCustomEditorId == 'arkush.pdf'"
       },
       {
         "command": "arkush.code",
@@ -526,25 +657,133 @@
         "key": "ctrl+alt+backspace",
         "mac": "cmd+alt+backspace",
         "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+      },
+      {
+        "command": "arkush.color1",
+        "key": "ctrl+alt+1",
+        "mac": "cmd+alt+1",
+        "when": "activeCustomEditorId == 'arkush.pdf'"
+      },
+      {
+        "command": "arkush.color2",
+        "key": "ctrl+alt+2",
+        "mac": "cmd+alt+2",
+        "when": "activeCustomEditorId == 'arkush.pdf'"
+      },
+      {
+        "command": "arkush.color3",
+        "key": "ctrl+alt+3",
+        "mac": "cmd+alt+3",
+        "when": "activeCustomEditorId == 'arkush.pdf'"
+      },
+      {
+        "command": "arkush.color4",
+        "key": "ctrl+alt+4",
+        "mac": "cmd+alt+4",
+        "when": "activeCustomEditorId == 'arkush.pdf'"
+      },
+      {
+        "command": "arkush.color5",
+        "key": "ctrl+alt+5",
+        "mac": "cmd+alt+5",
+        "when": "activeCustomEditorId == 'arkush.pdf'"
+      },
+      {
+        "command": "arkush.deleteHighlight",
+        "key": "ctrl+shift+backspace",
+        "mac": "cmd+shift+backspace",
+        "when": "activeCustomEditorId == 'arkush.pdf'"
+      },
+      {
+        "command": "arkush.undo",
+        "key": "ctrl+z",
+        "mac": "cmd+z",
+        "when": "activeCustomEditorId == 'arkush.pdf'"
+      },
+      {
+        "command": "arkush.redo",
+        "key": "ctrl+shift+z",
+        "mac": "cmd+shift+z",
+        "when": "activeCustomEditorId == 'arkush.pdf'"
+      },
+      {
+        "command": "arkush.nextPage",
+        "key": "ctrl+alt+down",
+        "mac": "cmd+alt+down",
+        "when": "activeCustomEditorId == 'arkush.pdf'"
+      },
+      {
+        "command": "arkush.previousPage",
+        "key": "ctrl+alt+up",
+        "mac": "cmd+alt+up",
+        "when": "activeCustomEditorId == 'arkush.pdf'"
+      },
+      {
+        "command": "arkush.goToPage",
+        "key": "ctrl+alt+g",
+        "mac": "cmd+alt+g",
+        "when": "activeCustomEditorId == 'arkush.pdf'"
+      },
+      {
+        "command": "arkush.togglePageColors",
+        "key": "ctrl+alt+d",
+        "mac": "cmd+alt+d",
+        "when": "activeCustomEditorId == 'arkush.pdf'"
+      },
+      {
+        "command": "arkush.sortColumn",
+        "key": "ctrl+alt+s",
+        "mac": "cmd+alt+s",
+        "when": "activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
+      },
+      {
+        "command": "arkush.toggleHeader",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
+        "when": "activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
+      },
+      {
+        "command": "arkush.expandCell",
+        "key": "ctrl+alt+enter",
+        "mac": "cmd+alt+enter",
+        "when": "activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
+      },
+      {
+        "command": "arkush.fitColumns",
+        "key": "ctrl+alt+w",
+        "mac": "cmd+alt+w",
+        "when": "activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
+      },
+      {
+        "command": "arkush.nextSheet",
+        "key": "ctrl+alt+right",
+        "mac": "cmd+alt+right",
+        "when": "activeCustomEditorId == 'arkush.table'"
+      },
+      {
+        "command": "arkush.previousSheet",
+        "key": "ctrl+alt+left",
+        "mac": "cmd+alt+left",
+        "when": "activeCustomEditorId == 'arkush.table'"
       }
     ],
     "menus": {
       "editor/title": [
         {
           "command": "arkush.open",
-          "when": "editorLangId == markdown && !activeCustomEditorId && !isInDiffEditor",
+          "when": "(editorLangId == markdown || resourceExtname =~ /^\\.(csv|tsv|tab)$/i) && !activeCustomEditorId && !isInDiffEditor",
           "group": "navigation@0"
         },
         {
           "command": "arkush.openAsText",
-          "when": "activeCustomEditorId == 'arkush.editor'",
+          "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.csv'",
           "group": "navigation@0"
         }
       ],
       "explorer/context": [
         {
           "command": "arkush.open",
-          "when": "resourceLangId == markdown",
+          "when": "resourceLangId == markdown || resourceExtname =~ /^\\.(pdf|csv|tsv|tab|xlsx|xlsm|parquet)$/i",
           "group": "navigation@50"
         }
       ],
@@ -559,23 +798,23 @@
         },
         {
           "command": "arkush.openAsText",
-          "when": "activeCustomEditorId == 'arkush.editor'"
+          "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.open",
-          "when": "editorLangId == markdown"
+          "when": "editorLangId == markdown || resourceExtname =~ /^\\.(csv|tsv|tab)$/i"
         },
         {
           "command": "arkush.find",
-          "when": "activeCustomEditorId == 'arkush.editor'"
+          "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.findNext",
-          "when": "activeCustomEditorId == 'arkush.editor'"
+          "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.findPrevious",
-          "when": "activeCustomEditorId == 'arkush.editor'"
+          "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.nextHeading",
@@ -587,35 +826,31 @@
         },
         {
           "command": "arkush.toggleOutline",
-          "when": "activeCustomEditorId == 'arkush.editor'"
+          "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf'"
         },
         {
           "command": "arkush.zoomIn",
-          "when": "activeCustomEditorId == 'arkush.editor'"
+          "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.zoomOut",
-          "when": "activeCustomEditorId == 'arkush.editor'"
+          "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.zoomReset",
-          "when": "activeCustomEditorId == 'arkush.editor'"
+          "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.toggleWidth",
           "when": "activeCustomEditorId == 'arkush.editor'"
         },
         {
-          "command": "arkush.nextTheme",
-          "when": "activeCustomEditorId == 'arkush.editor'"
-        },
-        {
-          "command": "arkush.previousTheme",
-          "when": "activeCustomEditorId == 'arkush.editor'"
+          "command": "arkush.toggleTheme",
+          "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.showShortcuts",
-          "when": "activeCustomEditorId == 'arkush.editor'"
+          "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.bold",
@@ -631,7 +866,7 @@
         },
         {
           "command": "arkush.highlight",
-          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+          "when": "(activeCustomEditorId == 'arkush.editor' && arkush.mode == edit) || activeCustomEditorId == 'arkush.pdf'"
         },
         {
           "command": "arkush.code",
@@ -720,6 +955,78 @@
         {
           "command": "arkush.deleteColumn",
           "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+        },
+        {
+          "command": "arkush.color1",
+          "when": "activeCustomEditorId == 'arkush.pdf'"
+        },
+        {
+          "command": "arkush.color2",
+          "when": "activeCustomEditorId == 'arkush.pdf'"
+        },
+        {
+          "command": "arkush.color3",
+          "when": "activeCustomEditorId == 'arkush.pdf'"
+        },
+        {
+          "command": "arkush.color4",
+          "when": "activeCustomEditorId == 'arkush.pdf'"
+        },
+        {
+          "command": "arkush.color5",
+          "when": "activeCustomEditorId == 'arkush.pdf'"
+        },
+        {
+          "command": "arkush.deleteHighlight",
+          "when": "activeCustomEditorId == 'arkush.pdf'"
+        },
+        {
+          "command": "arkush.undo",
+          "when": "activeCustomEditorId == 'arkush.pdf'"
+        },
+        {
+          "command": "arkush.redo",
+          "when": "activeCustomEditorId == 'arkush.pdf'"
+        },
+        {
+          "command": "arkush.nextPage",
+          "when": "activeCustomEditorId == 'arkush.pdf'"
+        },
+        {
+          "command": "arkush.previousPage",
+          "when": "activeCustomEditorId == 'arkush.pdf'"
+        },
+        {
+          "command": "arkush.goToPage",
+          "when": "activeCustomEditorId == 'arkush.pdf'"
+        },
+        {
+          "command": "arkush.togglePageColors",
+          "when": "activeCustomEditorId == 'arkush.pdf'"
+        },
+        {
+          "command": "arkush.sortColumn",
+          "when": "activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
+        },
+        {
+          "command": "arkush.toggleHeader",
+          "when": "activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
+        },
+        {
+          "command": "arkush.expandCell",
+          "when": "activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
+        },
+        {
+          "command": "arkush.fitColumns",
+          "when": "activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
+        },
+        {
+          "command": "arkush.nextSheet",
+          "when": "activeCustomEditorId == 'arkush.table'"
+        },
+        {
+          "command": "arkush.previousSheet",
+          "when": "activeCustomEditorId == 'arkush.table'"
         }
       ]
     },
@@ -738,19 +1045,12 @@
         "arkush.theme": {
           "type": "string",
           "enum": [
-            "Original",
-            "VS Code",
-            "Quiet",
-            "Paper",
-            "Bold",
-            "Calm",
-            "Focus",
-            "Graphite",
-            "Dusk",
-            "Midnight"
+            "auto",
+            "light",
+            "dark"
           ],
-          "default": "Original",
-          "description": "The reading theme. Original follows VS Code's light or dark appearance; VS Code takes its colors from the current color theme."
+          "default": "auto",
+          "description": "GitHub's light or dark look. Auto follows VS Code."
         },
         "arkush.zoom": {
           "type": "number",
@@ -785,6 +1085,15 @@
           "type": "boolean",
           "default": false,
           "description": "Join single source line breaks into one paragraph in Read Mode, as CommonMark does."
+        },
+        "arkush.pdfPageColors": {
+          "type": "string",
+          "enum": [
+            "original",
+            "theme"
+          ],
+          "default": "original",
+          "description": "Show PDF pages in their own colors or in those of the theme."
         }
       }
     }
@@ -798,15 +1107,22 @@
     "package": "node tools/build.mjs && node tools/readme.mjs && vsce package --readme-path dist/README.md --no-dependencies --no-rewrite-relative-links --out dist/arkush.vsix",
     "update": "bash tools/update.sh now",
     "auto": "bash tools/update.sh",
-    "icon": "python3 tools/icon/render.py"
+    "icon": "python3 tools/icon/render.py",
+    "test:ui": "node tools/build.mjs && node --test --test-concurrency=1 test/ui/*.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/vscode": "~1.90.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.0",
+    "fflate": "^0.8.4",
+    "hyparquet": "^1.35.3",
+    "hyparquet-compressors": "^1.1.5",
     "markdown-it": "^15.2.1",
     "markdown-it-deflist": "^3.0.1",
+    "numfmt": "^4.2.0",
+    "pdfjs-dist": "^6.5.438",
+    "puppeteer-core": "^26.3.0",
     "typescript": "^5.6.0"
   },
   "repository": {

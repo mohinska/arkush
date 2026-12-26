@@ -1,0 +1,83 @@
+/* The viewers (PDF, tables). Loaded after shell.css, without upstream's document styles; github.css has the palette. */
+
+body { font: 13px/1.4 var(--chrome-font); }
+
+.mdp-bar > .mdp-group:is(:nth-child(1), :nth-child(3)) { flex: 1 0 0; }
+.mdp-bar > .mdp-group:nth-child(3) { justify-content: flex-end; }
+.mdp-tools { flex-wrap: wrap; justify-content: center; }
+.mdp-button:disabled { opacity: 0.35; pointer-events: none; }
+.mdp-status { overflow: hidden; color: var(--secondary); text-overflow: ellipsis; white-space: nowrap; }
+.mdp-gap { width: 1px; height: 16px; margin: 0 8px; background: var(--edge); }
+.mdp-message, .mdp-password { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; gap: 10px; margin: 0; color: var(--secondary); text-align: center; pointer-events: none; }
+.mdp-password { pointer-events: auto; background: var(--mdp-page-bg); }
+.mdp-password p { margin: 0; }
+.mdp-password input, .mdp-password button { height: 30px; padding: 0 12px; border: 0; border-radius: 15px; color: var(--text); background: var(--pressed); font: 13px var(--chrome-font); }
+.mdp-password button { color: #fff; background: var(--link); cursor: pointer; }
+.mdp-page { display: inline-flex; align-items: center; gap: 5px; margin-inline-start: 6px; color: var(--secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mdp-page input { width: 40px; height: 24px; box-sizing: border-box; border: 0; border-radius: 8px; color: var(--text); background: var(--hover); font: 12px var(--chrome-font); text-align: center; }
+.mdp-page input:focus-visible { outline: 2px solid var(--link); outline-offset: -1px; }
+
+/* MARK: PDF */
+
+.mdp-colors { display: inline-flex; gap: 6px; margin: 0 6px; }
+.mdp-colors button { width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%; background: var(--ink); box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.2); cursor: pointer; }
+.mdp-colors button[aria-checked="true"] { outline: 2px solid var(--link); outline-offset: 2px; }
+:root[data-pen="on"] [data-run="highlight"] { color: #1d1d1f; background: var(--ink); }
+
+#pdf { position: absolute; inset: 0; overflow: auto; outline: 0; }
+.pdfViewer { --page-margin: 0 auto 14px; padding: 14px 0 0; box-sizing: border-box; }
+.pdfViewer .page { border: 0; box-shadow: 0 0 0 0.5px var(--edge), 0 2px 12px rgba(0, 0, 0, 0.12); border-radius: 3px; }
+/* The layer takes the focus after a highlight; a ring around the whole page says nothing. */
+.pdfViewer .annotationEditorLayer { outline: none !important; }
+/* The editor of highlights is always on, but it only takes over with the highlighter. */
+:root[data-pen="off"] .pdfViewer .textLayer.highlighting { cursor: auto; }
+:root[data-pen="off"] .pdfViewer .textLayer.highlighting :is(span, br) { cursor: text; }
+.pdfViewer .annotationLayer.disabled .linkAnnotation, .pdfViewer .annotationLayer.disabled .linkAnnotation > a { pointer-events: auto !important; }
+.pdfViewer .textLayer .highlight { --highlight-bg-color: rgba(255, 191, 0, 0.35); --highlight-selected-bg-color: rgba(255, 120, 0, 0.55); }
+
+/* Pages in the colors of the theme: white paper becomes the theme's page, and in a dark
+   theme the page is turned over, keeping its hues. */
+:root[data-pages="theme"] .pdfViewer .page { background: var(--mdp-page-bg); }
+:root[data-pages="theme"][data-mdp-color-scheme="light"] .pdfViewer .canvasWrapper > canvas { mix-blend-mode: multiply; }
+:root[data-pages="theme"][data-mdp-color-scheme="dark"] .pdfViewer .canvasWrapper > canvas { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
+
+/* MARK: Tables */
+
+.tbl { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.tbl-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; outline: 0; border-top: 1px solid var(--rule); overscroll-behavior: contain; }
+.tbl-size { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
+/* The view stays put while the scroller moves; webview/table.js draws what belongs in it. */
+.tbl-view { position: sticky; inset: 0 auto auto 0; overflow: hidden; font-family: var(--mdp-doc-font); font-variant-numeric: tabular-nums; user-select: none; }
+.tbl-body { position: absolute; inset-inline: 0; overflow: hidden; }
+.tbl-c, .tbl-n, .tbl-h { position: absolute; box-sizing: border-box; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tbl-c { padding: 0 10px; border: solid var(--rule); border-width: 0 1px 1px 0; background: var(--fill, var(--mdp-page-bg)); cursor: cell; }
+.tbl-c.is-missing { color: var(--tertiary); font-style: italic; }
+.tbl-c.is-loading { background: var(--code-bg); }
+.tbl-c.is-match { background: color-mix(in srgb, #ffd84d 45%, var(--mdp-page-bg)); }
+.tbl-c.is-current { color: #1d1d1f; background: #ffbf00; }
+.tbl-c.is-in { box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--link) 12%, transparent); }
+.tbl-c.is-at { z-index: 1; box-shadow: inset 0 0 0 2px var(--link); }
+.tbl-n { left: 0; z-index: 2; padding-inline-end: 8px; border: solid var(--rule); border-width: 0 1px 1px 0; color: var(--secondary); background: var(--code-bg); font-size: 0.85em; text-align: end; cursor: default; }
+.tbl-pinned { z-index: 3; border-bottom: 1px solid var(--grid); }
+.tbl-pinned .tbl-c { background: var(--fill, var(--code-bg)); font-weight: 600; }
+.tbl-head { position: absolute; inset: 0 0 auto; z-index: 4; overflow: hidden; background: var(--code-bg); border-bottom: 1px solid var(--grid); box-sizing: border-box; }
+.tbl-h { inset-block: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 10px; border-inline-end: 1px solid var(--grid); background: var(--code-bg); cursor: pointer; }
+.tbl-h b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; }
+.tbl-h small { overflow: hidden; color: var(--secondary); font-size: 0.8em; line-height: 1.1; text-overflow: ellipsis; }
+.tbl-h.is-letter { align-items: center; }
+.tbl-h.is-letter b { color: var(--secondary); font-weight: 500; }
+.tbl-h:hover { background: color-mix(in srgb, var(--text) 6%, var(--code-bg)); }
+.tbl-h.is-in b, .tbl-n.is-in { color: var(--link); }
+.tbl-h i { position: absolute; inset: 0 0 0 auto; width: 7px; cursor: col-resize; }
+.tbl-h i:hover { background: color-mix(in srgb, var(--link) 45%, transparent); }
+.tbl-corner { position: absolute; inset: 0 auto 0 0; background: var(--code-bg); border-inline-end: 1px solid var(--grid); box-sizing: border-box; }
+.tbl-cell { display: flex; flex: none; gap: 12px; align-items: baseline; padding: 6px 12px; border-top: 1px solid var(--rule); }
+.tbl-at { flex: none; max-width: 200px; overflow: hidden; color: var(--secondary); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.tbl-cell output { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text; }
+.tbl-expanded .tbl-cell output { max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tbl-foot { display: flex; flex: none; align-items: center; gap: 16px; min-height: 30px; padding: 0 12px; border-top: 1px solid var(--rule); color: var(--secondary); font-size: 12px; white-space: nowrap; }
+.tbl-tabs { display: flex; flex: 1; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tbl-tabs button { flex: none; height: 24px; padding: 0 12px; border: 0; border-radius: 12px; color: var(--secondary); background: transparent; font: 12px var(--chrome-font); cursor: pointer; }
+.tbl-tabs button:hover { color: var(--text); background: var(--hover); }
+.tbl-tabs button[aria-selected="true"] { color: var(--text); background: var(--pressed); font-weight: 500; }
+.tbl-sum { overflow: hidden; color: var(--text); text-overflow: ellipsis; }

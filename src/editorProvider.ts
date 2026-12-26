@@ -1,10 +1,7 @@
 import { randomBytes } from "node:crypto";
 import * as vscode from "vscode";
+import { clearActive, MARKDOWN, openExternal, saveSetting, setActive, settings, shortcuts } from "./shared";
 import { changedSpan } from "./textDiff";
-
-export const VIEW_TYPE = "arkush.editor";
-
-const SETTINGS = ["defaultMode", "theme", "zoom", "fullWidth", "showOutline", "textAlignment", "strictLineBreaks"] as const;
 
 type FromWebview =
   | { type: "ready" }
@@ -19,27 +16,8 @@ type FromWebview =
 
 type State = { mode: string; inTable: boolean };
 
-function settings() {
-  const config = vscode.workspace.getConfiguration("arkush");
-  return Object.fromEntries(SETTINGS.map((key) => [key, config.get(key)]));
-}
-
-/** The keys of package.json for this system, for the page's tooltips and its shortcut list. */
-function shortcuts(context: vscode.ExtensionContext) {
-  const { commands, keybindings } = context.extension.packageJSON.contributes;
-  const titles = new Map<string, string>(commands.map((entry: any) => [entry.command, entry.title]));
-  return keybindings.map(({ command, key, mac }: any) =>
-    ({ name: command.slice("arkush.".length), title: titles.get(command), key: process.platform === "darwin" ? mac : key }));
-}
-
 export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
-  private active: { document: vscode.TextDocument; panel: vscode.WebviewPanel } | undefined;
-
   constructor(private readonly context: vscode.ExtensionContext) {}
-
-  get activeDocument() { return this.active?.document; }
-
-  sendCommand(name: string) { this.active?.panel.webview.postMessage({ type: "command", name }); }
 
   resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel) {
     const { webview } = panel;
@@ -58,7 +36,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     let state: State = { mode: "read", inTable: false };
     const activate = () => {
       if (!panel.active) return;
-      this.active = { document, panel };
+      setActive({ viewType: MARKDOWN, uri: document.uri, panel });
       // Keybindings ask for these in their "when".
       void vscode.commands.executeCommand("setContext", "arkush.mode", state.mode);
       void vscode.commands.executeCommand("setContext", "arkush.inTable", state.inTable);
@@ -134,7 +112,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
         switch (message.type) {
           case "ready":
             synced = document.getText();
-            webview.postMessage({ type: "init", text: synced, settings: settings(), shortcuts: shortcuts(this.context) });
+            webview.postMessage({ type: "init", text: synced, settings: settings(), shortcuts: shortcuts(this.context, MARKDOWN) });
             break;
           case "state":
             state = message;
@@ -156,10 +134,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
             await this.pasteImage(message, document, webview);
             break;
           case "setting":
-            if ((SETTINGS as readonly string[]).includes(message.key)) {
-              await vscode.workspace.getConfiguration("arkush")
-                .update(message.key, message.value, vscode.ConfigurationTarget.Global);
-            }
+            await saveSetting(message.key, message.value);
             break;
           case "error":
             console.error("Arkush:", message.message);
@@ -168,7 +143,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
       }),
     );
     panel.onDidDispose(() => {
-      if (this.active?.panel === panel) this.active = undefined;
+      clearActive(panel);
       disposables.forEach((entry) => entry.dispose());
     });
 
@@ -177,11 +152,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
 
   /** Web links open outside, files in VS Code; Markdown files stay in this editor. */
   private async openLink(href: string, folder: vscode.Uri | undefined) {
-    const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(href)?.[1].toLowerCase();
-    if (scheme) {
-      if (["http", "https", "mailto"].includes(scheme)) await vscode.env.openExternal(vscode.Uri.parse(href));
-      return;
-    }
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href)) { await openExternal(href); return; }
     let path = href.split(/[?#]/)[0];
     try { path = decodeURIComponent(path); } catch { /* Keep the text as written. */ }
     const base = path.startsWith("/") ? vscode.workspace.workspaceFolders?.[0]?.uri ?? folder : folder;
@@ -190,7 +161,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     try {
       const { type } = await vscode.workspace.fs.stat(target);
       if (type & vscode.FileType.Directory) await vscode.commands.executeCommand("revealInExplorer", target);
-      else if (/\.(md|markdown|mdown|mdx)$/i.test(path)) await vscode.commands.executeCommand("vscode.openWith", target, VIEW_TYPE);
+      else if (/\.(md|markdown|mdown|mdx)$/i.test(path)) await vscode.commands.executeCommand("vscode.openWith", target, MARKDOWN);
       else await vscode.commands.executeCommand("vscode.open", target);
     } catch {
       vscode.window.showWarningMessage(`Arkush: ${path} was not found.`);
@@ -250,6 +221,7 @@ ${base ? `<base href="${base}">` : ""}
 <link rel="stylesheet" id="reader-css" href="${upstream("markdown.css")}">
 <link rel="stylesheet" id="editor-css" href="${upstream("editor.css")}">
 <link rel="stylesheet" href="${url("media", "shell.css")}">
+<link rel="stylesheet" href="${url("media", "github.css")}">
 </head>
 <body>
 <script nonce="${nonce}">window.MdpVendor = ${vendor};</script>

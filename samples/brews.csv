@@ -1,0 +1,401 @@
+date,bean,method,dose_g,water_g,time_s,note,rating
+2026-01-01,Colombia Huila,Chemex,14.8,280,211,"Bright, sweet",1
+2026-01-01,Ethiopia Yirgacheffe,V60,17.2,265,157,"Bright, sweet",5
+2026-01-02,Guatemala Antigua,Chemex,16.2,245,163,Bitter,2
+2026-01-02,Ethiopia Yirgacheffe,AeroPress,20.5,260,174,"Bright, sweet",3
+2026-01-03,Kenya Nyeri,AeroPress,20.9,275,161,Balanced,3
+2026-01-03,Brazil Santos,AeroPress,16.0,255,210,Bitter,1
+2026-01-04,Guatemala Antigua,Chemex,14.1,265,223,Bitter,5
+2026-01-04,Colombia Huila,Chemex,17.4,265,205,"Кисла, ""лимонна""",2
+2026-01-05,Colombia Huila,Chemex,16.1,225,160,,4
+2026-01-05,Kenya Nyeri,AeroPress,18.3,295,239,Bitter,2
+2026-01-06,Colombia Huila,V60,17.3,250,231,"Кисла, ""лимонна""",3
+2026-01-06,Colombia Huila,Chemex,17.5,310,191,Balanced,2
+2026-01-07,Kenya Nyeri,V60,20.7,330,179,Bitter,5
+2026-01-07,Guatemala Antigua,V60,15.0,245,187,"Кисла, ""лимонна""",1
+2026-01-08,Ethiopia Yirgacheffe,Chemex,19.6,265,236,Bitter,1
+2026-01-08,Kenya Nyeri,Chemex,16.6,240,233,"Кисла, ""лимонна""",5
+2026-01-09,Ethiopia Yirgacheffe,Chemex,18.9,290,187,"Bright, sweet",3
+2026-01-09,Brazil Santos,AeroPress,21.7,270,223,,3
+2026-01-10,Ethiopia Yirgacheffe,Chemex,15.4,275,187,Balanced,1
+2026-01-10,Brazil Santos,V60,17.4,250,164,,1
+2026-01-11,Ethiopia Yirgacheffe,AeroPress,15.3,325,169,Balanced,1
+2026-01-11,Guatemala Antigua,Chemex,18.7,270,154,,5
+2026-01-12,Kenya Nyeri,Chemex,19.2,250,211,"Bright, sweet",2
+2026-01-12,Brazil Santos,Chemex,17.9,255,203,"Кисла, ""лимонна""",2
+2026-01-13,Brazil Santos,V60,18.0,225,154,Bitter,3
+2026-01-13,Colombia Huila,AeroPress,15.7,255,203,Bitter,2
+2026-01-14,Kenya Nyeri,V60,21.1,270,222,,5
+2026-01-14,Brazil Santos,AeroPress,19.2,330,155,"Кисла, ""лимонна""",4
+2026-01-15,Ethiopia Yirgacheffe,Chemex,15.7,310,171,Bitter,3
+2026-01-15,Brazil Santos,AeroPress,16.5,285,217,"Bright, sweet",3
+2026-01-16,Kenya Nyeri,Chemex,21.7,230,185,"Bright, sweet",1
+2026-01-16,Brazil Santos,AeroPress,15.0,260,235,,2
+2026-01-17,Brazil Santos,AeroPress,17.8,280,199,"Bright, sweet",1
+2026-01-17,Colombia Huila,V60,14.1,260,164,"Кисла, ""лимонна""",4
+2026-01-18,Colombia Huila,AeroPress,14.4,250,170,Balanced,3
+2026-01-18,Guatemala Antigua,Chemex,21.3,290,153,,1
+2026-01-19,Guatemala Antigua,V60,17.9,260,227,"Bright, sweet",1
+2026-01-19,Kenya Nyeri,V60,20.1,300,151,Bitter,3
+2026-01-20,Ethiopia Yirgacheffe,V60,21.7,290,198,"Bright, sweet",3
+2026-01-20,Brazil Santos,V60,20.1,280,162,,1
+2026-01-21,Guatemala Antigua,Chemex,18.1,285,203,"Кисла, ""лимонна""",1
+2026-01-21,Colombia Huila,AeroPress,16.4,295,204,,5
+2026-01-22,Colombia Huila,Chemex,21.0,245,169,Bitter,4
+2026-01-22,Kenya Nyeri,Chemex,18.3,220,171,,3
+2026-01-23,Ethiopia Yirgacheffe,AeroPress,14.9,330,226,"Кисла, ""лимонна""",5
+2026-01-23,Ethiopia Yirgacheffe,AeroPress,16.0,265,195,"Bright, sweet",2
+2026-01-24,Ethiopia Yirgacheffe,AeroPress,14.4,270,219,"Кисла, ""лимонна""",5
+2026-01-24,Kenya Nyeri,AeroPress,20.3,315,229,"Кисла, ""лимонна""",4
+2026-01-25,Colombia Huila,Chemex,20.2,275,234,Bitter,2
+2026-01-25,Brazil Santos,V60,18.8,325,229,"Bright, sweet",3
+2026-01-26,Kenya Nyeri,V60,18.6,275,236,Balanced,1
+2026-01-26,Ethiopia Yirgacheffe,Chemex,19.2,245,192,Bitter,3
+2026-01-27,Colombia Huila,Chemex,21.1,315,152,Balanced,1
+2026-01-27,Kenya Nyeri,V60,15.3,310,213,Balanced,1
+2026-01-28,Ethiopia Yirgacheffe,V60,19.2,325,178,Balanced,3
+2026-01-28,Brazil Santos,AeroPress,15.9,295,178,Bitter,3
+2026-01-29,Colombia Huila,AeroPress,16.6,320,217,"Кисла, ""лимонна""",4
+2026-01-29,Guatemala Antigua,Chemex,21.8,270,186,"Кисла, ""лимонна""",4
+2026-01-30,Guatemala Antigua,V60,16.0,305,208,Balanced,5
+2026-01-30,Kenya Nyeri,Chemex,21.6,315,153,"Bright, sweet",5
+2026-01-31,Ethiopia Yirgacheffe,Chemex,21.8,320,194,Balanced,3
+2026-01-31,Ethiopia Yirgacheffe,Chemex,17.9,320,211,Balanced,1
+2026-02-01,Colombia Huila,V60,14.6,240,156,"Bright, sweet",4
+2026-02-01,Guatemala Antigua,AeroPress,19.0,330,218,Bitter,1
+2026-02-02,Guatemala Antigua,V60,15.3,235,176,,3
+2026-02-02,Ethiopia Yirgacheffe,V60,16.2,320,186,Balanced,2
+2026-02-03,Colombia Huila,AeroPress,17.3,240,160,Balanced,3
+2026-02-03,Ethiopia Yirgacheffe,AeroPress,21.0,240,214,"Кисла, ""лимонна""",2
+2026-02-04,Colombia Huila,Chemex,17.9,230,198,"Bright, sweet",2
+2026-02-04,Kenya Nyeri,AeroPress,17.1,325,188,"Кисла, ""лимонна""",3
+2026-02-05,Colombia Huila,Chemex,14.5,220,185,,3
+2026-02-05,Colombia Huila,V60,15.3,315,151,"Bright, sweet",2
+2026-02-06,Guatemala Antigua,V60,17.8,330,218,"Bright, sweet",4
+2026-02-06,Brazil Santos,Chemex,20.8,300,225,"Bright, sweet",1
+2026-02-07,Brazil Santos,AeroPress,21.2,275,189,"Кисла, ""лимонна""",5
+2026-02-07,Ethiopia Yirgacheffe,AeroPress,15.7,310,234,Balanced,3
+2026-02-08,Brazil Santos,AeroPress,20.7,230,180,Bitter,1
+2026-02-08,Ethiopia Yirgacheffe,AeroPress,16.6,295,195,,2
+2026-02-09,Ethiopia Yirgacheffe,Chemex,18.2,315,181,,2
+2026-02-09,Ethiopia Yirgacheffe,Chemex,20.3,240,239,Bitter,1
+2026-02-10,Guatemala Antigua,AeroPress,20.7,230,178,Balanced,3
+2026-02-10,Guatemala Antigua,V60,21.1,225,151,"Кисла, ""лимонна""",2
+2026-02-11,Colombia Huila,Chemex,16.0,335,194,Bitter,4
+2026-02-11,Guatemala Antigua,Chemex,14.3,285,213,,5
+2026-02-12,Guatemala Antigua,Chemex,18.5,265,176,"Кисла, ""лимонна""",3
+2026-02-12,Colombia Huila,V60,14.1,285,185,Bitter,4
+2026-02-13,Brazil Santos,Chemex,20.0,250,182,Bitter,5
+2026-02-13,Ethiopia Yirgacheffe,V60,17.2,315,186,"Bright, sweet",5
+2026-02-14,Kenya Nyeri,V60,21.5,245,229,,2
+2026-02-14,Kenya Nyeri,AeroPress,15.7,320,213,,3
+2026-02-15,Ethiopia Yirgacheffe,Chemex,18.6,250,171,,2
+2026-02-15,Guatemala Antigua,V60,14.9,270,187,Balanced,5
+2026-02-16,Colombia Huila,AeroPress,14.6,245,153,"Bright, sweet",2
+2026-02-16,Kenya Nyeri,V60,18.7,320,192,Balanced,3
+2026-02-17,Colombia Huila,V60,20.0,225,156,"Bright, sweet",1
+2026-02-17,Kenya Nyeri,AeroPress,21.4,325,213,,2
+2026-02-18,Colombia Huila,Chemex,17.8,305,213,Balanced,3
+2026-02-18,Kenya Nyeri,Chemex,19.9,225,154,"Bright, sweet",2
+2026-02-19,Kenya Nyeri,V60,16.4,275,223,"Bright, sweet",5
+2026-02-19,Kenya Nyeri,Chemex,16.9,330,164,"Bright, sweet",2
+2026-02-20,Kenya Nyeri,V60,21.9,250,152,,1
+2026-02-20,Colombia Huila,Chemex,20.6,335,191,Balanced,4
+2026-02-21,Ethiopia Yirgacheffe,Chemex,20.4,280,170,"Bright, sweet",4
+2026-02-21,Guatemala Antigua,Chemex,16.8,220,207,"Bright, sweet",4
+2026-02-22,Ethiopia Yirgacheffe,AeroPress,20.3,335,203,"Bright, sweet",1
+2026-02-22,Kenya Nyeri,Chemex,18.8,225,160,"Кисла, ""лимонна""",2
+2026-02-23,Guatemala Antigua,V60,15.4,315,180,Balanced,3
+2026-02-23,Guatemala Antigua,V60,19.8,220,198,"Кисла, ""лимонна""",2
+2026-02-24,Guatemala Antigua,V60,19.0,240,173,Balanced,3
+2026-02-24,Colombia Huila,Chemex,19.9,305,231,Bitter,2
+2026-02-25,Kenya Nyeri,AeroPress,20.7,325,223,Bitter,3
+2026-02-25,Guatemala Antigua,Chemex,21.7,225,219,"Bright, sweet",3
+2026-02-26,Guatemala Antigua,V60,18.0,235,159,Balanced,2
+2026-02-26,Colombia Huila,V60,18.4,240,226,,5
+2026-02-27,Kenya Nyeri,V60,19.7,225,227,"Bright, sweet",5
+2026-02-27,Colombia Huila,Chemex,19.0,265,210,Bitter,2
+2026-02-28,Brazil Santos,Chemex,18.2,225,167,Bitter,4
+2026-02-28,Ethiopia Yirgacheffe,V60,16.8,315,196,,2
+2026-03-01,Brazil Santos,AeroPress,14.6,285,154,Bitter,2
+2026-03-01,Colombia Huila,V60,15.6,335,160,,1
+2026-03-02,Ethiopia Yirgacheffe,Chemex,18.2,300,204,,1
+2026-03-02,Guatemala Antigua,AeroPress,16.7,245,230,"Bright, sweet",5
+2026-03-03,Guatemala Antigua,V60,19.5,230,167,"Кисла, ""лимонна""",2
+2026-03-03,Ethiopia Yirgacheffe,AeroPress,16.6,270,235,Bitter,2
+2026-03-04,Guatemala Antigua,AeroPress,14.9,320,229,,5
+2026-03-04,Ethiopia Yirgacheffe,V60,14.3,260,219,"Кисла, ""лимонна""",3
+2026-03-05,Guatemala Antigua,Chemex,21.7,240,217,Bitter,5
+2026-03-05,Brazil Santos,V60,21.9,290,171,"Кисла, ""лимонна""",5
+2026-03-06,Guatemala Antigua,V60,18.6,310,174,Bitter,5
+2026-03-06,Guatemala Antigua,AeroPress,18.8,330,207,Bitter,2
+2026-03-07,Kenya Nyeri,V60,16.5,265,190,"Bright, sweet",5
+2026-03-07,Brazil Santos,AeroPress,16.3,275,234,"Bright, sweet",3
+2026-03-08,Ethiopia Yirgacheffe,V60,20.4,270,231,"Bright, sweet",2
+2026-03-08,Brazil Santos,V60,21.8,265,154,Balanced,1
+2026-03-09,Ethiopia Yirgacheffe,V60,21.0,325,221,"Bright, sweet",2
+2026-03-09,Colombia Huila,Chemex,21.7,280,199,"Bright, sweet",4
+2026-03-10,Brazil Santos,Chemex,18.1,270,155,,2
+2026-03-10,Ethiopia Yirgacheffe,Chemex,14.0,245,205,,5
+2026-03-11,Colombia Huila,Chemex,16.7,275,237,"Bright, sweet",1
+2026-03-11,Kenya Nyeri,Chemex,14.8,280,223,"Bright, sweet",4
+2026-03-12,Kenya Nyeri,AeroPress,17.5,335,161,"Кисла, ""лимонна""",2
+2026-03-12,Ethiopia Yirgacheffe,Chemex,17.1,250,153,,3
+2026-03-13,Ethiopia Yirgacheffe,V60,15.0,290,194,"Кисла, ""лимонна""",3
+2026-03-13,Brazil Santos,AeroPress,16.5,280,163,Bitter,4
+2026-03-14,Guatemala Antigua,V60,19.7,285,197,"Bright, sweet",5
+2026-03-14,Guatemala Antigua,V60,21.4,265,165,Bitter,5
+2026-03-15,Ethiopia Yirgacheffe,AeroPress,21.0,320,236,"Bright, sweet",5
+2026-03-15,Colombia Huila,Chemex,15.9,300,195,"Кисла, ""лимонна""",4
+2026-03-16,Brazil Santos,AeroPress,20.8,235,213,,4
+2026-03-16,Kenya Nyeri,Chemex,21.1,335,185,"Bright, sweet",2
+2026-03-17,Kenya Nyeri,Chemex,15.2,305,222,"Кисла, ""лимонна""",5
+2026-03-17,Colombia Huila,Chemex,21.4,335,211,Bitter,5
+2026-03-18,Guatemala Antigua,V60,19.9,325,205,Bitter,5
+2026-03-18,Guatemala Antigua,AeroPress,15.5,320,218,"Bright, sweet",1
+2026-03-19,Brazil Santos,AeroPress,21.0,265,166,,1
+2026-03-19,Colombia Huila,Chemex,15.2,270,207,Balanced,2
+2026-03-20,Kenya Nyeri,V60,19.3,225,206,,2
+2026-03-20,Colombia Huila,Chemex,20.4,230,219,Balanced,2
+2026-03-21,Colombia Huila,V60,14.0,250,215,"Bright, sweet",2
+2026-03-21,Ethiopia Yirgacheffe,AeroPress,17.9,275,183,Balanced,4
+2026-03-22,Guatemala Antigua,V60,19.7,270,234,,5
+2026-03-22,Kenya Nyeri,Chemex,14.8,270,157,"Кисла, ""лимонна""",1
+2026-03-23,Colombia Huila,AeroPress,16.0,295,199,Bitter,1
+2026-03-23,Ethiopia Yirgacheffe,V60,19.8,290,204,Balanced,4
+2026-03-24,Ethiopia Yirgacheffe,V60,15.2,245,230,"Кисла, ""лимонна""",5
+2026-03-24,Guatemala Antigua,Chemex,20.8,275,222,"Кисла, ""лимонна""",2
+2026-03-25,Kenya Nyeri,Chemex,18.6,260,200,Balanced,3
+2026-03-25,Kenya Nyeri,AeroPress,20.5,245,215,"Bright, sweet",2
+2026-03-26,Brazil Santos,AeroPress,18.4,320,173,Balanced,2
+2026-03-26,Guatemala Antigua,V60,18.3,230,189,,1
+2026-03-27,Guatemala Antigua,Chemex,19.4,320,217,,3
+2026-03-27,Kenya Nyeri,V60,20.2,250,164,Bitter,5
+2026-03-28,Brazil Santos,Chemex,18.2,260,150,,4
+2026-03-28,Kenya Nyeri,AeroPress,20.5,335,212,Balanced,3
+2026-03-29,Colombia Huila,Chemex,21.7,245,171,Bitter,1
+2026-03-29,Colombia Huila,V60,19.8,290,217,Bitter,2
+2026-03-30,Guatemala Antigua,V60,20.5,310,215,"Кисла, ""лимонна""",4
+2026-03-30,Kenya Nyeri,Chemex,21.9,330,159,"Кисла, ""лимонна""",4
+2026-03-31,Kenya Nyeri,Chemex,15.2,330,234,Bitter,4
+2026-03-31,Guatemala Antigua,AeroPress,19.2,330,208,,3
+2026-04-01,Kenya Nyeri,AeroPress,18.4,315,188,Balanced,1
+2026-04-01,Colombia Huila,Chemex,18.1,245,236,"Кисла, ""лимонна""",4
+2026-04-02,Colombia Huila,V60,16.6,320,181,"Кисла, ""лимонна""",5
+2026-04-02,Colombia Huila,V60,17.8,325,208,Bitter,4
+2026-04-03,Kenya Nyeri,Chemex,17.5,330,232,,5
+2026-04-03,Ethiopia Yirgacheffe,AeroPress,15.5,225,217,"Кисла, ""лимонна""",3
+2026-04-04,Kenya Nyeri,V60,15.0,225,201,"Кисла, ""лимонна""",3
+2026-04-04,Colombia Huila,Chemex,17.5,280,223,,4
+2026-04-05,Colombia Huila,V60,17.8,260,171,"Кисла, ""лимонна""",5
+2026-04-05,Kenya Nyeri,Chemex,20.3,235,173,"Bright, sweet",3
+2026-04-06,Guatemala Antigua,AeroPress,19.3,240,158,"Кисла, ""лимонна""",5
+2026-04-06,Ethiopia Yirgacheffe,AeroPress,19.7,315,175,,4
+2026-04-07,Brazil Santos,Chemex,18.0,220,163,"Bright, sweet",4
+2026-04-07,Kenya Nyeri,AeroPress,17.6,230,231,Bitter,3
+2026-04-08,Guatemala Antigua,AeroPress,21.1,290,171,,3
+2026-04-08,Kenya Nyeri,Chemex,16.1,270,157,Balanced,5
+2026-04-09,Colombia Huila,Chemex,20.9,310,162,"Bright, sweet",5
+2026-04-09,Ethiopia Yirgacheffe,V60,18.0,315,185,"Кисла, ""лимонна""",1
+2026-04-10,Brazil Santos,Chemex,20.2,300,230,"Кисла, ""лимонна""",5
+2026-04-10,Colombia Huila,AeroPress,20.8,300,172,Bitter,3
+2026-04-11,Kenya Nyeri,AeroPress,19.1,290,237,Balanced,5
+2026-04-11,Guatemala Antigua,AeroPress,15.5,325,238,Balanced,4
+2026-04-12,Kenya Nyeri,AeroPress,17.7,300,192,,3
+2026-04-12,Guatemala Antigua,Chemex,17.0,275,168,"Bright, sweet",2
+2026-04-13,Guatemala Antigua,Chemex,18.8,260,203,"Кисла, ""лимонна""",3
+2026-04-13,Brazil Santos,AeroPress,15.4,330,201,"Bright, sweet",4
+2026-04-14,Kenya Nyeri,Chemex,20.0,260,206,"Bright, sweet",2
+2026-04-14,Brazil Santos,V60,19.2,310,170,,3
+2026-04-15,Guatemala Antigua,V60,15.2,280,192,Bitter,2
+2026-04-15,Ethiopia Yirgacheffe,AeroPress,18.1,290,197,"Bright, sweet",3
+2026-04-16,Kenya Nyeri,V60,16.9,305,163,Balanced,4
+2026-04-16,Brazil Santos,AeroPress,18.9,295,173,"Bright, sweet",3
+2026-04-17,Brazil Santos,V60,20.7,265,209,Balanced,2
+2026-04-17,Colombia Huila,V60,19.8,290,174,"Кисла, ""лимонна""",2
+2026-04-18,Guatemala Antigua,V60,16.5,305,180,Balanced,3
+2026-04-18,Colombia Huila,AeroPress,19.3,270,238,"Кисла, ""лимонна""",1
+2026-04-19,Ethiopia Yirgacheffe,Chemex,18.1,265,171,"Кисла, ""лимонна""",1
+2026-04-19,Kenya Nyeri,AeroPress,20.5,320,171,Balanced,1
+2026-04-20,Guatemala Antigua,AeroPress,19.5,270,161,,2
+2026-04-20,Colombia Huila,AeroPress,21.9,230,172,Balanced,3
+2026-04-21,Colombia Huila,V60,19.5,270,190,Bitter,4
+2026-04-21,Brazil Santos,V60,19.9,235,214,Bitter,3
+2026-04-22,Guatemala Antigua,Chemex,21.7,320,189,,5
+2026-04-22,Ethiopia Yirgacheffe,AeroPress,21.9,325,183,,5
+2026-04-23,Kenya Nyeri,V60,19.6,320,226,,5
+2026-04-23,Guatemala Antigua,Chemex,20.3,230,211,"Кисла, ""лимонна""",4
+2026-04-24,Guatemala Antigua,Chemex,18.4,335,212,Bitter,5
+2026-04-24,Ethiopia Yirgacheffe,AeroPress,15.7,325,224,"Bright, sweet",4
+2026-04-25,Guatemala Antigua,Chemex,22.0,315,195,"Кисла, ""лимонна""",1
+2026-04-25,Kenya Nyeri,V60,21.9,250,218,"Кисла, ""лимонна""",3
+2026-04-26,Ethiopia Yirgacheffe,V60,19.9,260,181,Balanced,5
+2026-04-26,Brazil Santos,V60,15.4,235,235,,4
+2026-04-27,Colombia Huila,Chemex,18.6,255,179,Balanced,5
+2026-04-27,Colombia Huila,AeroPress,20.4,245,158,Bitter,2
+2026-04-28,Kenya Nyeri,V60,16.4,310,161,"Кисла, ""лимонна""",4
+2026-04-28,Brazil Santos,Chemex,18.2,280,177,,4
+2026-04-29,Brazil Santos,Chemex,19.0,300,211,Bitter,3
+2026-04-29,Kenya Nyeri,V60,16.2,295,178,Balanced,2
+2026-04-30,Brazil Santos,Chemex,17.5,275,213,"Bright, sweet",3
+2026-04-30,Colombia Huila,Chemex,14.2,240,226,"Bright, sweet",5
+2026-05-01,Guatemala Antigua,V60,19.0,275,209,"Кисла, ""лимонна""",5
+2026-05-01,Guatemala Antigua,V60,19.7,265,179,"Bright, sweet",1
+2026-05-02,Colombia Huila,Chemex,15.6,245,164,"Кисла, ""лимонна""",3
+2026-05-02,Colombia Huila,V60,20.4,240,215,"Bright, sweet",3
+2026-05-03,Guatemala Antigua,Chemex,16.2,220,192,"Кисла, ""лимонна""",2
+2026-05-03,Brazil Santos,Chemex,15.1,245,188,,1
+2026-05-04,Colombia Huila,V60,16.1,280,184,"Bright, sweet",2
+2026-05-04,Kenya Nyeri,AeroPress,14.5,260,222,Balanced,5
+2026-05-05,Ethiopia Yirgacheffe,Chemex,17.7,290,196,Balanced,2
+2026-05-05,Brazil Santos,AeroPress,21.8,265,237,"Кисла, ""лимонна""",4
+2026-05-06,Kenya Nyeri,V60,17.5,335,226,,2
+2026-05-06,Ethiopia Yirgacheffe,Chemex,18.3,270,166,Balanced,5
+2026-05-07,Brazil Santos,V60,16.3,295,219,"Bright, sweet",2
+2026-05-07,Brazil Santos,V60,15.1,250,221,"Bright, sweet",3
+2026-05-08,Ethiopia Yirgacheffe,V60,16.2,285,211,"Bright, sweet",1
+2026-05-08,Ethiopia Yirgacheffe,V60,14.9,235,204,,2
+2026-05-09,Colombia Huila,Chemex,17.5,330,166,Bitter,2
+2026-05-09,Guatemala Antigua,Chemex,14.2,295,224,Bitter,4
+2026-05-10,Colombia Huila,Chemex,15.4,315,238,"Кисла, ""лимонна""",4
+2026-05-10,Guatemala Antigua,V60,19.9,260,184,Balanced,4
+2026-05-11,Guatemala Antigua,V60,14.9,230,193,"Bright, sweet",5
+2026-05-11,Guatemala Antigua,AeroPress,15.3,285,218,"Bright, sweet",4
+2026-05-12,Brazil Santos,AeroPress,19.4,285,217,Bitter,1
+2026-05-12,Kenya Nyeri,V60,17.9,325,206,"Bright, sweet",2
+2026-05-13,Colombia Huila,V60,17.2,280,182,Bitter,1
+2026-05-13,Ethiopia Yirgacheffe,Chemex,17.5,320,150,,3
+2026-05-14,Brazil Santos,Chemex,21.2,310,204,"Bright, sweet",5
+2026-05-14,Colombia Huila,Chemex,21.9,325,194,Balanced,5
+2026-05-15,Kenya Nyeri,Chemex,21.6,315,236,Balanced,4
+2026-05-15,Guatemala Antigua,Chemex,20.1,320,235,"Кисла, ""лимонна""",2
+2026-05-16,Colombia Huila,V60,15.6,240,194,Balanced,3
+2026-05-16,Ethiopia Yirgacheffe,AeroPress,17.7,220,217,Bitter,5
+2026-05-17,Brazil Santos,AeroPress,20.1,250,236,Balanced,4
+2026-05-17,Guatemala Antigua,Chemex,18.9,220,199,Balanced,2
+2026-05-18,Colombia Huila,V60,18.7,270,187,,4
+2026-05-18,Ethiopia Yirgacheffe,AeroPress,16.3,300,188,"Кисла, ""лимонна""",5
+2026-05-19,Brazil Santos,V60,15.0,220,172,"Bright, sweet",3
+2026-05-19,Guatemala Antigua,V60,15.0,300,158,Bitter,3
+2026-05-20,Kenya Nyeri,V60,18.8,320,224,Balanced,2
+2026-05-20,Guatemala Antigua,AeroPress,15.8,225,238,,2
+2026-05-21,Kenya Nyeri,V60,18.6,225,237,"Bright, sweet",5
+2026-05-21,Kenya Nyeri,V60,18.7,280,192,Bitter,1
+2026-05-22,Brazil Santos,Chemex,16.1,245,213,Bitter,3
+2026-05-22,Ethiopia Yirgacheffe,V60,20.6,300,172,Bitter,1
+2026-05-23,Guatemala Antigua,V60,14.2,230,155,"Bright, sweet",4
+2026-05-23,Kenya Nyeri,Chemex,19.6,320,219,Balanced,2
+2026-05-24,Brazil Santos,V60,17.5,250,234,Bitter,3
+2026-05-24,Kenya Nyeri,V60,19.4,330,201,,1
+2026-05-25,Guatemala Antigua,V60,16.5,250,174,,2
+2026-05-25,Guatemala Antigua,V60,17.8,315,151,Bitter,4
+2026-05-26,Kenya Nyeri,Chemex,18.0,220,205,"Кисла, ""лимонна""",5
+2026-05-26,Ethiopia Yirgacheffe,Chemex,15.5,240,166,"Кисла, ""лимонна""",4
+2026-05-27,Ethiopia Yirgacheffe,AeroPress,17.5,315,209,"Кисла, ""лимонна""",2
+2026-05-27,Brazil Santos,AeroPress,15.9,260,160,Bitter,1
+2026-05-28,Brazil Santos,V60,20.2,300,166,,3
+2026-05-28,Kenya Nyeri,Chemex,18.2,325,187,Bitter,3
+2026-05-29,Kenya Nyeri,AeroPress,16.4,310,236,,5
+2026-05-29,Colombia Huila,AeroPress,15.8,255,235,"Bright, sweet",5
+2026-05-30,Kenya Nyeri,AeroPress,15.1,245,158,Bitter,2
+2026-05-30,Colombia Huila,AeroPress,21.2,235,200,,5
+2026-05-31,Colombia Huila,V60,19.5,220,198,Bitter,2
+2026-05-31,Kenya Nyeri,AeroPress,16.9,235,183,,2
+2026-06-01,Kenya Nyeri,V60,18.5,315,210,,5
+2026-06-01,Guatemala Antigua,Chemex,19.6,335,227,"Кисла, ""лимонна""",3
+2026-06-02,Brazil Santos,V60,15.5,310,196,"Кисла, ""лимонна""",4
+2026-06-02,Brazil Santos,V60,18.7,285,228,"Кисла, ""лимонна""",4
+2026-06-03,Ethiopia Yirgacheffe,V60,17.4,295,219,"Кисла, ""лимонна""",3
+2026-06-03,Colombia Huila,AeroPress,21.1,245,211,"Bright, sweet",3
+2026-06-04,Ethiopia Yirgacheffe,V60,20.8,330,236,"Bright, sweet",5
+2026-06-04,Kenya Nyeri,Chemex,16.5,300,209,Bitter,5
+2026-06-05,Colombia Huila,Chemex,18.9,310,154,"Кисла, ""лимонна""",5
+2026-06-05,Colombia Huila,AeroPress,15.7,270,190,"Bright, sweet",2
+2026-06-06,Guatemala Antigua,AeroPress,15.9,270,152,Balanced,1
+2026-06-06,Guatemala Antigua,AeroPress,16.9,320,191,Balanced,5
+2026-06-07,Guatemala Antigua,V60,18.3,270,192,Balanced,4
+2026-06-07,Guatemala Antigua,Chemex,21.4,305,170,"Bright, sweet",1
+2026-06-08,Colombia Huila,AeroPress,18.8,285,150,Balanced,3
+2026-06-08,Kenya Nyeri,AeroPress,15.1,240,230,"Кисла, ""лимонна""",1
+2026-06-09,Colombia Huila,AeroPress,20.5,230,227,,1
+2026-06-09,Kenya Nyeri,AeroPress,20.7,260,163,"Bright, sweet",2
+2026-06-10,Kenya Nyeri,V60,15.6,230,156,,2
+2026-06-10,Brazil Santos,Chemex,19.4,305,205,"Кисла, ""лимонна""",5
+2026-06-11,Guatemala Antigua,Chemex,14.4,300,189,Bitter,1
+2026-06-11,Guatemala Antigua,Chemex,16.4,235,207,"Кисла, ""лимонна""",3
+2026-06-12,Guatemala Antigua,V60,14.4,290,151,"Bright, sweet",3
+2026-06-12,Brazil Santos,V60,19.3,325,196,"Bright, sweet",4
+2026-06-13,Kenya Nyeri,Chemex,16.2,235,229,Balanced,2
+2026-06-13,Brazil Santos,AeroPress,17.6,250,187,Balanced,3
+2026-06-14,Brazil Santos,Chemex,21.4,330,206,Balanced,4
+2026-06-14,Guatemala Antigua,AeroPress,20.2,270,212,Bitter,3
+2026-06-15,Ethiopia Yirgacheffe,Chemex,14.6,225,165,"Кисла, ""лимонна""",3
+2026-06-15,Colombia Huila,AeroPress,18.1,280,207,"Кисла, ""лимонна""",3
+2026-06-16,Guatemala Antigua,V60,14.5,305,177,Bitter,3
+2026-06-16,Kenya Nyeri,V60,14.6,230,164,,3
+2026-06-17,Guatemala Antigua,AeroPress,15.0,260,200,Balanced,2
+2026-06-17,Colombia Huila,AeroPress,18.6,250,189,"Bright, sweet",2
+2026-06-18,Guatemala Antigua,V60,18.0,305,238,"Bright, sweet",3
+2026-06-18,Kenya Nyeri,AeroPress,21.7,320,158,"Bright, sweet",2
+2026-06-19,Guatemala Antigua,Chemex,17.5,260,199,Balanced,4
+2026-06-19,Ethiopia Yirgacheffe,AeroPress,17.6,300,189,,5
+2026-06-20,Brazil Santos,Chemex,21.3,335,228,,2
+2026-06-20,Brazil Santos,AeroPress,17.3,300,210,"Кисла, ""лимонна""",4
+2026-06-21,Ethiopia Yirgacheffe,V60,20.5,290,238,"Bright, sweet",3
+2026-06-21,Guatemala Antigua,AeroPress,16.6,240,221,Balanced,1
+2026-06-22,Guatemala Antigua,Chemex,16.4,275,224,,1
+2026-06-22,Colombia Huila,AeroPress,18.8,260,195,Balanced,2
+2026-06-23,Ethiopia Yirgacheffe,Chemex,15.4,305,157,,1
+2026-06-23,Guatemala Antigua,Chemex,19.0,325,158,Balanced,4
+2026-06-24,Brazil Santos,Chemex,20.0,220,234,,1
+2026-06-24,Colombia Huila,AeroPress,18.9,270,156,"Кисла, ""лимонна""",1
+2026-06-25,Colombia Huila,AeroPress,19.2,295,197,,2
+2026-06-25,Ethiopia Yirgacheffe,AeroPress,14.1,320,215,,1
+2026-06-26,Guatemala Antigua,AeroPress,16.6,270,187,,2
+2026-06-26,Colombia Huila,Chemex,20.5,295,151,Balanced,3
+2026-06-27,Ethiopia Yirgacheffe,Chemex,14.2,245,160,,2
+2026-06-27,Guatemala Antigua,V60,19.8,240,151,"Bright, sweet",3
+2026-06-28,Colombia Huila,Chemex,15.4,330,162,"Кисла, ""лимонна""",1
+2026-06-28,Guatemala Antigua,Chemex,18.8,265,160,"Bright, sweet",5
+2026-06-29,Brazil Santos,V60,18.8,335,235,Balanced,3
+2026-06-29,Kenya Nyeri,AeroPress,14.6,265,163,,5
+2026-06-30,Ethiopia Yirgacheffe,Chemex,20.5,320,230,,4
+2026-06-30,Ethiopia Yirgacheffe,AeroPress,20.6,330,199,,1
+2026-07-01,Kenya Nyeri,V60,20.2,280,224,,3
+2026-07-01,Brazil Santos,Chemex,20.7,235,215,Bitter,4
+2026-07-02,Guatemala Antigua,Chemex,15.8,245,204,Balanced,2
+2026-07-02,Guatemala Antigua,AeroPress,15.9,245,177,,5
+2026-07-03,Ethiopia Yirgacheffe,V60,19.8,225,189,Balanced,2
+2026-07-03,Brazil Santos,Chemex,21.1,255,225,Bitter,4
+2026-07-04,Kenya Nyeri,AeroPress,17.7,330,211,Bitter,1
+2026-07-04,Ethiopia Yirgacheffe,V60,16.1,310,205,,5
+2026-07-05,Ethiopia Yirgacheffe,Chemex,18.9,305,235,"Кисла, ""лимонна""",3
+2026-07-05,Kenya Nyeri,AeroPress,21.3,260,189,"Bright, sweet",1
+2026-07-06,Kenya Nyeri,Chemex,15.5,225,165,,1
+2026-07-06,Ethiopia Yirgacheffe,AeroPress,21.4,310,213,Balanced,3
+2026-07-07,Kenya Nyeri,AeroPress,19.2,335,156,"Bright, sweet",3
+2026-07-07,Ethiopia Yirgacheffe,AeroPress,15.8,225,231,"Кисла, ""лимонна""",5
+2026-07-08,Guatemala Antigua,AeroPress,17.4,235,197,,4
+2026-07-08,Ethiopia Yirgacheffe,V60,17.4,330,185,,1
+2026-07-09,Kenya Nyeri,Chemex,21.5,230,166,"Bright, sweet",1
+2026-07-09,Brazil Santos,V60,15.2,305,201,,2
+2026-07-10,Brazil Santos,V60,15.1,325,194,"Bright, sweet",2
+2026-07-10,Ethiopia Yirgacheffe,Chemex,18.0,235,157,,3
+2026-07-11,Guatemala Antigua,V60,21.6,305,182,"Bright, sweet",3
+2026-07-11,Ethiopia Yirgacheffe,Chemex,15.3,260,216,,5
+2026-07-12,Brazil Santos,Chemex,15.3,270,150,,1
+2026-07-12,Colombia Huila,AeroPress,14.0,265,229,Balanced,3
+2026-07-13,Brazil Santos,Chemex,17.0,290,193,"Bright, sweet",4
+2026-07-13,Brazil Santos,AeroPress,21.2,290,185,Bitter,4
+2026-07-14,Guatemala Antigua,AeroPress,16.5,270,159,Balanced,5
+2026-07-14,Colombia Huila,V60,18.7,270,191,,2
+2026-07-15,Kenya Nyeri,Chemex,21.8,225,162,"Bright, sweet",5
+2026-07-15,Brazil Santos,AeroPress,14.4,270,178,Bitter,1
+2026-07-16,Brazil Santos,AeroPress,15.8,320,178,"Кисла, ""лимонна""",1
+2026-07-16,Colombia Huila,Chemex,18.7,315,178,,5
+2026-07-17,Brazil Santos,AeroPress,15.6,235,178,"Bright, sweet",1
+2026-07-17,Colombia Huila,Chemex,19.4,240,235,"Кисла, ""лимонна""",4
+2026-07-18,Colombia Huila,Chemex,16.5,300,203,Balanced,1
+2026-07-18,Kenya Nyeri,Chemex,14.5,290,205,"Кисла, ""лимонна""",2
+2026-07-19,Guatemala Antigua,AeroPress,16.8,315,150,Bitter,2
+2026-07-19,Colombia Huila,Chemex,20.3,260,155,"Кисла, ""лимонна""",3

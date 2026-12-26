@@ -17,38 +17,58 @@
   <img src="docs/read.png" width="900" alt="Read Mode: a document with its outline, a callout, tasks and a table" />
 </p>
 
-*Arkush* (аркуш) is Ukrainian for a sheet of paper. It brings the look and the live editor of [Markdown Preview](https://github.com/pluk-inc/markdown-preview), an open-source macOS app, to a VS Code tab. Files stay ordinary Markdown, and saving, undo and Git work as they always do.
+*Arkush* (аркуш) is Ukrainian for a sheet of paper. It opens the files VS Code shows poorly as finished pages, in GitHub's light and dark look, with every action on the keyboard.
+
+| File | What you get |
+| :--- | :--- |
+| Markdown | Reading and editing on the formatted page |
+| PDF | Reading, contents, find, and highlights saved into the file |
+| CSV, TSV | A table with a fixed header, sorting and find |
+| XLSX | The same table, with sheets as tabs and Excel's formats. Read-only |
+| Parquet | The same table, with column types. Read-only |
+
+JSONL is next: see [TODO.md](TODO.md).
 
 ## Features
 
-### Edit the page itself
+### Markdown
 
 Type into the formatted document. Tables, diagrams and math are drawn in place, and the Markdown shows up where the cursor is.
 
 <p align="center">
-  <img src="docs/edit.png" width="900" alt="Edit Mode in a dark theme, with the formatting toolbar" />
+  <img src="docs/edit.png" width="900" alt="Edit Mode in the dark theme, with the formatting toolbar" />
 </p>
 
 - Toolbar for headings, emphasis, lists, tasks, quotes, code, links and tables
 - Right-click a table cell to add, duplicate or delete rows and columns
 - Paste a picture, and it is saved to `<document>-pictures/` and linked
-- Switch to the plain Markdown source at any time
-
-### Read it properly
-
-- Outline that follows you through the document, and find in both modes
 - GitHub alerts and Obsidian callouts, footnotes, frontmatter, `==highlights==`, definition lists, wiki tables
 - Mermaid diagrams with zoom, KaTeX math, highlighted code with Wrap and Copy
-- Task checkboxes that change the file
-- Copying whole blocks copies their Markdown
+- Task checkboxes that change the file, and the plain Markdown source at any time
 
-### Pick a theme
+### PDF
 
-Nine reading themes, plus one that takes its colors from your VS Code theme. Text size and column width are in the same **Aa** menu.
+Select text and press `Cmd+Shift+H`. The highlight goes into the file at once, as an ordinary PDF annotation that other programs show too. Undo and redo write to the file as well.
 
 <p align="center">
-  <img src="docs/themes.png" width="900" alt="Six of the themes: Paper, Calm, Focus, Quiet, Dusk and Midnight" />
+  <img src="docs/pdf.png" width="900" alt="A PDF with its contents and three highlights" />
 </p>
+
+- Five colors; click a highlight to recolor or delete it
+- With nothing selected the same key turns on the highlighter: every selection becomes a highlight
+- Contents, find, zoom, page number, and dark pages to go with the dark theme
+- A PDF that changes on disk, such as a LaTeX build, reloads at the same place. Arkush never overwrites a version it has not shown you
+
+### Tables
+
+<p align="center">
+  <img src="docs/table.png" width="900" alt="A workbook sorted by rating, with a selected range and its sum" />
+</p>
+
+- Click a column to sort it: up, down, and back to the order of the file
+- Select a range to see its sum and average, and copy it into any spreadsheet
+- A million rows scroll like a hundred
+- CSV finds its own delimiter, header and encoding, old Cyrillic files included
 
 ## Install
 
@@ -58,7 +78,7 @@ cd arkush
 npm run update
 ```
 
-This builds the extension and installs it into VS Code. Then open a Markdown file and press the Arkush button in the editor title. To open every `.md` file this way, run **Arkush: Use as Default Editor for Markdown** from the Command Palette.
+This builds the extension and installs it into VS Code. PDF, XLSX and Parquet files open in Arkush by themselves. Markdown and CSV open as text; press the Arkush button in the editor title or `Cmd+Option+M`. To always open them here, run **Arkush: Use as Default Editor for Markdown** or **Arkush: Use as Default Viewer for CSV and TSV** from the Command Palette.
 
 ### Keep it up to date
 
@@ -78,14 +98,41 @@ From then on every commit, pull or merge in this folder builds the new version, 
 
 Everything in Arkush has a key. Press `Cmd+Option+/` for the full list: type to search it, press Enter to run a command. On Windows and Linux, read `Ctrl` for `Cmd` and `Alt` for `Option`.
 
+Everywhere:
+
+| | |
+| :--- | :--- |
+| Find, next, previous | `Cmd+F`, `Cmd+G`, `Cmd+Shift+G` |
+| Text size or zoom | `Cmd+Option+=`, `Cmd+Option+-`, `Cmd+Shift+0` |
+| Light or dark | `Cmd+Option+]` |
+
+PDF:
+
+| | |
+| :--- | :--- |
+| Highlight, or turn the highlighter on | `Cmd+Shift+H` |
+| Color, and recolor a selected highlight | `Cmd+Option+1` to `5` |
+| Undo, redo, delete a highlight | `Cmd+Z`, `Cmd+Shift+Z`, `Delete` |
+| Next, previous page, go to page | `Cmd+Option+↓`, `Cmd+Option+↑`, `Cmd+Option+G` |
+| Contents, page colors | `Cmd+Option+O`, `Cmd+Option+D` |
+
+Tables:
+
+| | |
+| :--- | :--- |
+| Move, to the edge, select a range | arrows, `Cmd` + arrows, `Shift` + arrows |
+| Sort by this column, first row as header | `Cmd+Option+S`, `Cmd+Option+R` |
+| Whole cell, fit the columns | `Enter`, `Cmd+Option+W` |
+| Next, previous sheet | `Cmd+Option+→`, `Cmd+Option+←` |
+
+Markdown:
+
 | | |
 | :--- | :--- |
 | Read / Edit, Markdown source | `Cmd+E`, `Cmd+Option+E` |
 | To the text editor and back | `Cmd+Option+M` |
 | Next and previous heading | `Cmd+Option+↓`, `Cmd+Option+↑` |
-| Find, next, previous | `Cmd+F`, `Cmd+G`, `Cmd+Shift+G` |
-| Outline, full width, theme | `Cmd+Option+O`, `Cmd+Option+W`, `Cmd+Option+]` |
-| Text size | `Cmd+Option+=`, `Cmd+Option+-`, `Cmd+Shift+0` |
+| Outline, full width | `Cmd+Option+O`, `Cmd+Option+W` |
 | Bold, italic, strikethrough, highlight | `Cmd+B`, `Cmd+I`, `Cmd+Shift+X`, `Cmd+Shift+H` |
 | Inline code, link | `Cmd+Shift+C`, `Cmd+Shift+K` |
 | Heading 1 to 6, body text | `Cmd+Option+1` to `6`, `Cmd+Option+0` |
@@ -102,8 +149,9 @@ Change any of them in VS Code's Keyboard Shortcuts: search for "Arkush".
 | Setting | Default | |
 | :--- | :--- | :--- |
 | `arkush.defaultMode` | `read` | Open documents in `read` or `edit` |
-| `arkush.theme` | `Original` | Reading theme |
+| `arkush.theme` | `auto` | `light`, `dark`, or like VS Code |
 | `arkush.zoom` | `100` | Text size, in percent |
+| `arkush.pdfPageColors` | `original` | PDF pages in their own colors, or `theme` |
 | `arkush.fullWidth` | `false` | Use the whole width instead of a column |
 | `arkush.showOutline` | `true` | Show the outline |
 | `arkush.textAlignment` | `automatic` | Alignment of prose in Read Mode |
@@ -113,16 +161,19 @@ Change any of them in VS Code's Keyboard Shortcuts: search for "Arkush".
 
 ```sh
 npm run watch      # rebuild on change
-npm test
+npm test           # fast; the self-update runs these
+npm run test:ui    # the pages in Chrome: indents, colors, PDF, tables
 npm run icon       # render the icon again
 code --extensionDevelopmentPath="$PWD" samples
 ```
 
 ```
-src/              extension host: custom editor, saving, links, pictures
-webview/          the page: Read Mode renderer, modes, outline, find, themes
-media/shell.css   toolbar, outline and menus
-media/upstream/   files copied from the app; do not edit
+src/              extension host: editors, saving, links, pictures
+webview/main.js   the Markdown page; editorExtras.js adds to its editor
+webview/pdf.js    the PDF page
+webview/table.js  the table page; tables/ reads each format
+media/github.css  the look: GitHub's colors and measures, for both modes
+media/upstream/   files taken from Markdown Preview; do not edit
 tools/            build, self-update, the icon (3D, in Blender) and the upstream sync
 ```
 
@@ -133,16 +184,17 @@ git clone --depth 1 https://github.com/pluk-inc/markdown-preview.git ../markdown
 npm run sync -- ../markdown-preview
 ```
 
-Viewers for PDF, CSV, XLSX and JSONL come next: see [TODO.md](TODO.md).
+## Limits
 
-## Known differences from the app
-
-- Read Mode parses with markdown-it instead of swift-markdown, so rare edge cases can look different.
-- PDF, EPUB and PNG export, printing, Share links and Quick Look are native macOS features and are not here.
+- XLSX formulas show their last saved result. Charts, pictures and comments are not shown, and neither are old `.xls` files.
+- Highlights are the only thing Arkush changes in a PDF. Form fields can be read, not filled in.
+- Read Mode parses with markdown-it instead of the app's swift-markdown, so rare edge cases can look different.
 
 ## Credits
 
-The document styles, the CodeMirror live editor, the renderers and the themes come from [Markdown Preview](https://github.com/pluk-inc/markdown-preview) by Pluk (MIT). It builds on [CodeMirror](https://codemirror.net), [KaTeX](https://katex.org), [highlight.js](https://highlightjs.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [Pele](https://pele.run); their licenses are in `media/upstream/licenses`.
+The Markdown editor, the renderers and the document structure come from [Markdown Preview](https://github.com/pluk-inc/markdown-preview) by Pluk (MIT). It builds on [CodeMirror](https://codemirror.net), [KaTeX](https://katex.org), [highlight.js](https://highlightjs.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [Pele](https://pele.run); their licenses are in `media/upstream/licenses`.
+
+PDF pages are drawn by [pdf.js](https://mozilla.github.io/pdf.js/) by Mozilla (Apache 2.0). Tables use [hyparquet](https://github.com/hyparam/hyparquet), [numfmt](https://github.com/borgar/numfmt) and [fflate](https://github.com/101arrowz/fflate) (MIT). The colors and measures are those of GitHub's Markdown.
 
 ## License
 
