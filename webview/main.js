@@ -1,14 +1,13 @@
 // The page inside the VS Code editor tab: Read Mode, Edit Mode and the chrome around them.
 import { icon } from "./icons.js";
 import { outline, render, toggleTask } from "./render.js";
+import { keyLabel, matches as matchesKey } from "./keys.js";
 import { applyTheme, swatch, themeNames } from "./theme.js";
 
 const vscode = acquireVsCodeApi();
 const post = (message) => vscode.postMessage(message);
 const saved = vscode.getState() ?? {};
 const { MdpRenderers, MdpEditorHost, MDEditor, MdpVendor, DOMPurify } = window;
-const isMac = navigator.platform.startsWith("Mac");
-const shortcut = (mac, other) => (isMac ? mac : other);
 
 window.addEventListener("error", (event) => post({ type: "error", message: String(event.message) }));
 
@@ -25,10 +24,10 @@ let headings = [];
 document.body.insertAdjacentHTML("beforeend", `
 <header class="mdp-bar">
   <div class="mdp-group">
-    <button class="mdp-button" data-act="outline" title="Outline">${icon("outline")}</button>
+    <button class="mdp-button" data-act="outline" data-key="toggleOutline" title="Outline">${icon("outline")}</button>
     <div class="mdp-segmented" role="radiogroup" aria-label="Mode">
-      <button data-mode="read" role="radio" title="Read Mode (${shortcut("⌘E", "Ctrl+E")})">${icon("read")}<span>Read</span></button>
-      <button data-mode="edit" role="radio" title="Edit Mode (${shortcut("⌘E", "Ctrl+E")})">${icon("edit")}<span>Edit</span></button>
+      <button data-mode="read" data-key="toggleMode" role="radio" title="Read Mode">${icon("read")}<span>Read</span></button>
+      <button data-mode="edit" data-key="toggleMode" role="radio" title="Edit Mode">${icon("edit")}<span>Edit</span></button>
     </div>
   </div>
   <div class="mdp-group mdp-format" role="toolbar" aria-label="Formatting">
@@ -37,31 +36,32 @@ document.body.insertAdjacentHTML("beforeend", `
       ${[1, 2, 3, 4, 5, 6].map((level) => `<option value="h${level}">Heading ${level}</option>`).join("")}
     </select>
     ${[
-      ["bold", `Bold (${shortcut("⌘B", "Ctrl+B")})`], ["italic", `Italic (${shortcut("⌘I", "Ctrl+I")})`],
+      ["bold", "Bold"], ["italic", "Italic"],
       ["strikethrough", "Strikethrough"], ["highlight", "Highlight"], ["code", "Inline code"], ["link", "Link"],
       ["bulletList", "Bulleted list"], ["orderedList", "Numbered list"], ["taskList", "Task list"],
       ["quote", "Quote"], ["codeBlock", "Code block"], ["table", "Table"],
-    ].map(([name, title]) => `<button class="mdp-button" data-exec="${name}" title="${title}">${icon(name)}</button>`).join("")}
-    <button class="mdp-button" data-act="source" title="Markdown source (${shortcut("⌥⌘E", "Ctrl+Alt+E")})">${icon("source")}</button>
+    ].map(([name, title]) => `<button class="mdp-button" data-exec="${name}" data-key="${name}" title="${title}">${icon(name)}</button>`).join("")}
+    <button class="mdp-button" data-act="source" data-key="toggleSource" title="Markdown source">${icon("source")}</button>
   </div>
   <div class="mdp-group">
-    <button class="mdp-button" data-act="find" title="Find (${shortcut("⌘F", "Ctrl+F")})">${icon("search")}</button>
+    <button class="mdp-button" data-act="find" data-key="find" title="Find">${icon("search")}</button>
     <button class="mdp-button mdp-aa" data-act="reading" title="Reading options" aria-expanded="false">Aa</button>
   </div>
   <div class="mdp-panel" hidden>
     <div class="mdp-row"><span>Text size</span>
-      <div class="mdp-stepper"><button data-zoom="-1" title="Smaller">A</button><button data-zoom="0" class="mdp-level" title="Reset"></button><button data-zoom="1" title="Larger">A</button></div>
+      <div class="mdp-stepper"><button data-zoom="-1" data-key="zoomOut" title="Smaller">A</button><button data-zoom="0" class="mdp-level" data-key="zoomReset" title="Reset"></button><button data-zoom="1" data-key="zoomIn" title="Larger">A</button></div>
     </div>
     <div class="mdp-row"><span>Width</span>
       <div class="mdp-segmented" role="radiogroup"><button data-width="fixed" role="radio">Fixed</button><button data-width="full" role="radio">Full</button></div>
     </div>
     <div class="mdp-themes" role="radiogroup" aria-label="Theme"></div>
+    <button class="mdp-all-keys" data-act="shortcuts"><span>Keyboard shortcuts</span><kbd data-label="showShortcuts"></kbd></button>
   </div>
 </header>
 <div class="mdp-find" hidden>
   ${icon("search")}<input type="text" placeholder="Find" aria-label="Find" spellcheck="false"><span class="mdp-count"></span>
-  <button class="mdp-button" data-find="-1" title="Previous">${icon("up")}</button>
-  <button class="mdp-button" data-find="1" title="Next">${icon("down")}</button>
+  <button class="mdp-button" data-find="-1" data-key="findPrevious" title="Previous">${icon("up")}</button>
+  <button class="mdp-button" data-find="1" data-key="findNext" title="Next">${icon("down")}</button>
   <button class="mdp-button" data-find="close" title="Close">${icon("close")}</button>
 </div>
 <div class="mdp-workspace">
@@ -72,7 +72,8 @@ document.body.insertAdjacentHTML("beforeend", `
   </main>
 </div>
 <div class="mdp-menu" role="menu" hidden></div>
-<dialog class="mdp-table-dialog"><form method="dialog"><button class="mdp-button" title="Close">${icon("close")}</button></form><div></div></dialog>`);
+<dialog class="mdp-table-dialog"><form method="dialog"><button class="mdp-button" title="Close">${icon("close")}</button></form><div></div></dialog>
+<dialog class="mdp-keys"><form method="dialog"><input type="text" placeholder="Search shortcuts" aria-label="Search shortcuts" spellcheck="false"><button class="mdp-button" title="Close">${icon("close")}</button></form><div class="mdp-key-groups"></div></dialog>`);
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -315,9 +316,36 @@ editorHost.addEventListener("paste", (event) => {
 
 // A key the editor used (undo, bold, indent) must not run a VS Code command too:
 // Cmd+B would also close the side bar, and undo would run twice.
+// The other way round for the shortcuts of package.json: they belong to VS Code, where
+// they can be changed, so the editor must leave them alone. CodeMirror skips an event
+// that is already prevented.
+const forHost = new WeakSet();
+let shortcuts = [];
+const inTable = () => Boolean(document.activeElement?.closest?.(".cm-md-table-cell"));
+const NATIVE = new Set(["bold", "italic"]);
 editorHost.addEventListener("keydown", (event) => {
-  if (event.defaultPrevented) event.stopPropagation();
+  const found = shortcuts.find(({ name, key }) => !NATIVE.has(name) && name !== "open"
+    && (!TABLE_ACTIONS[name] || inTable()) && matchesKey(key, event));
+  if (!found) return;
+  event.preventDefault();
+  // VS Code takes any key with X, C or V for cut, copy or paste, so those run here.
+  if (/^Key[XCV]$/.test(event.code)) {
+    event.stopPropagation();
+    runCommand(found.name);
+  } else forHost.add(event);
+}, true);
+editorHost.addEventListener("keydown", (event) => {
+  if (event.defaultPrevented && !forHost.has(event)) event.stopPropagation();
 });
+
+/** Tells VS Code the mode and whether a table cell has the cursor, for its keybindings. */
+let sentState = "";
+function sendState() {
+  const state = { type: "state", mode, inTable: mode === "edit" && inTable() };
+  const key = `${state.mode} ${state.inTable}`;
+  if (key !== sentState) { sentState = key; post(state); }
+}
+document.addEventListener("focusin", sendState);
 
 function showFormatting({ heading, commands }) {
   $(".mdp-heading").value = `h${heading}`;
@@ -336,20 +364,59 @@ $(".mdp-format").addEventListener("mousedown", (event) => {
   // The editor keeps its selection while a button is pressed.
   if (event.target.closest("button")) event.preventDefault();
 });
-$(".mdp-format").addEventListener("click", (event) => {
-  const name = event.target.closest("[data-exec]")?.dataset.exec;
-  if (!name || !editor) return;
+/** Runs a formatting command by its name in package.json. */
+function format(name) {
+  if (mode !== "edit" || !editor) return;
   if (name === "codeBlock") editor.setBlockStyle(editor.getBlockStyle() === "fenced" ? "none" : "fenced", "");
   else if (name === "table") editor.setBlockStyle("table");
   else editor.exec(name);
+}
+$(".mdp-format").addEventListener("click", (event) => {
+  const name = event.target.closest("[data-exec]")?.dataset.exec;
+  if (name) format(name);
 });
-$(".mdp-heading").addEventListener("change", (event) => editor?.exec(event.target.value));
+$(".mdp-heading").addEventListener("change", (event) => format(event.target.value));
+
+/** Checks or unchecks the task on the cursor's line. */
+function toggleTaskAtCursor() {
+  const selection = editor?.getLinkSelection();
+  if (!selection) return;
+  // Positions count a line break as one character, whatever the file uses.
+  const source = editorText().replace(/\r\n?/g, "\n");
+  const line = source.slice(0, selection.from).split("\n").length;
+  const content = source.split("\n")[line - 1];
+  const at = /^(?:[ \t]*>)*[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)+\[(?=[ xX]\])/.exec(content)?.[0].length;
+  if (at === undefined) return;
+  const start = source.split("\n").slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0);
+  editor.insertTextAt(content[at] === " " ? "x" : " ", start + at, start + at + 1);
+  editor.select(selection.from, selection.to);
+}
+
+// The editor hands out what a cell allows only for its context menu, so the
+// shortcuts ask for that menu and pick from it without showing it.
+let tableAction = null;
+const TABLE_ACTIONS = {
+  rowBelow: "insertRowAfter", rowAbove: "insertRowBefore", deleteRow: "deleteRow",
+  columnAfter: "insertColumnAfter", columnBefore: "insertColumnBefore", deleteColumn: "deleteColumn",
+};
+function runTableAction(name) {
+  const cell = document.activeElement?.closest?.(".cm-md-table-cell");
+  if (!cell) return;
+  tableAction = TABLE_ACTIONS[name];
+  cell.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  tableAction = null;
+}
 
 let menuPoint = { x: 0, y: 0 };
 document.addEventListener("contextmenu", (event) => { menuPoint = { x: event.clientX, y: event.clientY }; }, true);
 const menu = $(".mdp-menu");
 
 function showTableMenu(details) {
+  if (tableAction) {
+    const allowed = { insertRowBefore: details.canInsertRowAbove, deleteRow: details.canDeleteRow, deleteColumn: details.canDeleteColumn };
+    if (allowed[tableAction] ?? true) editor.performTableContextAction(details.token, tableAction);
+    return;
+  }
   const items = [
     details.canInsertRowAbove && ["insertRowBefore", "Insert Row Above"],
     ["insertRowAfter", "Insert Row Below"],
@@ -404,6 +471,7 @@ async function setMode(next, { place = anchor(), focus = true } = {}) {
   }
   if (!findBar.hidden) find(0);
   vscode.setState({ mode, sourceMode });
+  sendState();
   updateOutline();
 }
 
@@ -425,7 +493,6 @@ function scheduleOutline() {
 }
 
 function updateOutline() {
-  if (!settings.showOutline) return;
   const next = outline(text);
   const same = next.length === headings.length
     && next.every((heading, index) => heading.text === headings[index].text && heading.level === headings[index].level);
@@ -450,6 +517,17 @@ function updateOutline() {
 function goToLine(line) {
   if (mode === "edit") editor.setScrollPosition(0, line, 12);
   else article.querySelector(`:is(h1,h2,h3,h4,h5,h6)[data-source-start="${line}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/** Goes to the heading after (1) or before (-1) the one at the top of the page. */
+function stepHeading(step) {
+  const { position, gap } = anchor();
+  const here = position + (gap < 60 ? 1 : 0);
+  const next = step > 0
+    ? headings.find((heading) => heading.line > here + 0.5)
+    : headings.findLast((heading) => heading.line < Math.floor(here) - 1);
+  if (next) goToLine(next.line);
+  else if (step < 0) goToLine(headings[0]?.line ?? 1);
 }
 
 let markFrame = 0;
@@ -621,6 +699,11 @@ function setPanelOpen(open) {
   $('[data-act="reading"]').setAttribute("aria-expanded", String(open));
 }
 
+const zoomBy = (step) => save("zoom", step > 0
+  ? ZOOM_STOPS.find((stop) => stop > settings.zoom) ?? 300
+  : ZOOM_STOPS.findLast((stop) => stop < settings.zoom) ?? 50);
+const themeBy = (step) => save("theme", themeNames[(themeNames.indexOf(settings.theme) + step + themeNames.length) % themeNames.length]);
+
 panel.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
@@ -628,8 +711,7 @@ panel.addEventListener("click", (event) => {
   if (theme) save("theme", theme);
   else if (width) save("fullWidth", width === "full");
   else if (zoom === "0") save("zoom", 100);
-  else if (zoom === "1") save("zoom", ZOOM_STOPS.find((stop) => stop > settings.zoom) ?? 300);
-  else if (zoom === "-1") save("zoom", ZOOM_STOPS.findLast((stop) => stop < settings.zoom) ?? 50);
+  else if (zoom) zoomBy(Number(zoom));
 });
 
 // The scheme of "Original" and "VS Code" follows the window's color theme.
@@ -643,6 +725,7 @@ const acts = {
   source: () => setSourceMode(!sourceMode),
   find: () => setFindOpen(findBar.hidden),
   reading: () => setPanelOpen(panel.hidden),
+  shortcuts: () => { setPanelOpen(false); showShortcuts(); },
 };
 $(".mdp-bar").addEventListener("click", (event) => {
   const button = event.target.closest("button");
@@ -671,12 +754,100 @@ reader.tabIndex = -1;
 
 // MARK: - VS Code
 
+// Named as in package.json, without "arkush.".
 const commands = {
   toggleMode: () => setMode(mode === "read" ? "edit" : "read"),
   toggleSource: () => setSourceMode(mode === "edit" ? !sourceMode : true),
   toggleOutline: acts.outline,
   find: () => setFindOpen(true),
+  findNext: () => stepFind(1),
+  findPrevious: () => stepFind(-1),
+  nextHeading: () => stepHeading(1),
+  previousHeading: () => stepHeading(-1),
+  zoomIn: () => zoomBy(1),
+  zoomOut: () => zoomBy(-1),
+  zoomReset: () => save("zoom", 100),
+  toggleWidth: () => save("fullWidth", !settings.fullWidth),
+  nextTheme: () => themeBy(1),
+  previousTheme: () => themeBy(-1),
+  showShortcuts,
+  toggleTask: toggleTaskAtCursor,
 };
+function runCommand(name) {
+  if (commands[name]) commands[name]();
+  else if (TABLE_ACTIONS[name]) runTableAction(name);
+  else format(name);
+}
+
+function stepFind(step) {
+  if (findBar.hidden) setFindOpen(true);
+  else find(step);
+}
+
+// MARK: - Shortcut list
+
+const KEY_GROUPS = {
+  "View": ["toggleMode", "toggleSource", "openAsText", "toggleOutline", "showShortcuts"],
+  "Move and find": ["nextHeading", "previousHeading", "find", "findNext", "findPrevious"],
+  "Reading": ["zoomIn", "zoomOut", "zoomReset", "toggleWidth", "nextTheme", "previousTheme"],
+  "Text": ["bold", "italic", "strikethrough", "highlight", "code", "link"],
+  "Blocks": ["h0", "h1", "h2", "h3", "h4", "h5", "h6", "bulletList", "orderedList", "taskList", "toggleTask", "quote", "codeBlock", "table"],
+  "In a table": ["rowBelow", "rowAbove", "deleteRow", "columnAfter", "columnBefore", "deleteColumn"],
+};
+const keyDialog = $(".mdp-keys");
+const keySearch = keyDialog.querySelector("input");
+
+function setShortcuts(list) {
+  shortcuts = list;
+  const labels = new Map(list.map(({ name, key }) => [name, keyLabel(key)]));
+  for (const element of $$("[data-key]")) {
+    const label = labels.get(element.dataset.key);
+    if (label) element.title = `${element.title} (${label})`;
+  }
+  $("[data-label]").textContent = labels.get("showShortcuts") ?? "";
+  $(".mdp-key-groups").replaceChildren(...Object.entries(KEY_GROUPS).map(([title, names]) => {
+    const section = document.createElement("section");
+    section.append(Object.assign(document.createElement("h2"), { textContent: title }));
+    for (const name of names) {
+      const entry = list.find((candidate) => candidate.name === name);
+      if (!entry) continue;
+      // Each row also runs its command, so the list is a menu too.
+      const row = document.createElement("button");
+      row.append(Object.assign(document.createElement("span"), { textContent: entry.title }),
+        Object.assign(document.createElement("kbd"), { textContent: labels.get(name) }));
+      row.disabled = name === "openAsText";
+      row.addEventListener("click", () => { keyDialog.close(); runCommand(name); });
+      section.append(row);
+    }
+    return section;
+  }));
+}
+
+let focusBefore = null;
+function showShortcuts() {
+  if (keyDialog.open) { keyDialog.close(); return; }
+  focusBefore = document.activeElement;
+  keySearch.value = "";
+  filterShortcuts();
+  keyDialog.showModal();
+  keySearch.focus();
+}
+function filterShortcuts() {
+  const query = keySearch.value.trim().toLowerCase();
+  for (const section of keyDialog.querySelectorAll("section")) {
+    const rows = [...section.querySelectorAll("button")];
+    rows.forEach((row) => { row.hidden = !row.textContent.toLowerCase().includes(query); });
+    section.hidden = rows.every((row) => row.hidden);
+  }
+}
+keySearch.addEventListener("input", filterShortcuts);
+keySearch.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  event.preventDefault();
+  if (keySearch.value.trim()) keyDialog.querySelector("section:not([hidden]) button:not([hidden], :disabled)")?.click();
+});
+keyDialog.addEventListener("close", () => focusBefore?.focus?.({ preventScroll: true }));
+keyDialog.addEventListener("click", (event) => { if (event.target === keyDialog) keyDialog.close(); });
 
 window.addEventListener("message", async ({ data }) => {
   switch (data.type) {
@@ -684,6 +855,7 @@ window.addEventListener("message", async ({ data }) => {
       text = data.text;
       sourceMode = saved.sourceMode ?? false;
       applySettings(data.settings);
+      setShortcuts(data.shortcuts ?? []);
       $('[data-act="source"]').setAttribute("aria-pressed", String(sourceMode));
       await setMode(saved.mode ?? data.settings.defaultMode, { place: { position: 1, gap: 0 }, focus: document.hasFocus() });
       document.documentElement.dataset.ready = "true";
@@ -708,7 +880,7 @@ window.addEventListener("message", async ({ data }) => {
       applySettings(data.settings);
       break;
     case "command":
-      commands[data.name]?.();
+      runCommand(data.name);
       break;
   }
 });

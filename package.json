@@ -1,77 +1,791 @@
 {
-  "name": "markdown-preview-vscode",
-  "displayName": "Markdown Preview",
-  "description": "Read and edit Markdown in VS Code the way the Markdown Preview app for macOS does it.",
-  "version": "0.1.0",
+  "name": "arkush",
+  "displayName": "Arkush",
+  "description": "Documents in VS Code as calm, finished pages. Markdown first; PDF, CSV, XLSX and JSONL are on the way.",
+  "version": "0.3.0",
   "publisher": "mohinska",
   "private": true,
   "license": "MIT",
-  "engines": { "vscode": "^1.90.0" },
-  "categories": ["Other"],
-  "keywords": ["markdown", "preview", "editor", "wysiwyg", "mermaid"],
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "markdown",
+    "preview",
+    "editor",
+    "wysiwyg",
+    "mermaid"
+  ],
   "icon": "media/icon.png",
   "main": "./dist/extension.js",
   "activationEvents": [],
   "contributes": {
     "customEditors": [
       {
-        "viewType": "mdPreview.editor",
-        "displayName": "Markdown Preview",
+        "viewType": "arkush.editor",
+        "displayName": "Arkush",
         "selector": [
-          { "filenamePattern": "*.md" },
-          { "filenamePattern": "*.markdown" },
-          { "filenamePattern": "*.mdown" },
-          { "filenamePattern": "*.mdx" }
+          {
+            "filenamePattern": "*.md"
+          },
+          {
+            "filenamePattern": "*.markdown"
+          },
+          {
+            "filenamePattern": "*.mdown"
+          },
+          {
+            "filenamePattern": "*.mdx"
+          }
         ],
         "priority": "option"
       }
     ],
     "commands": [
-      { "command": "mdPreview.open", "title": "Open in Markdown Preview", "category": "Markdown Preview", "icon": "$(open-preview)" },
-      { "command": "mdPreview.openAsText", "title": "Open in Text Editor", "category": "Markdown Preview", "icon": "$(go-to-file)" },
-      { "command": "mdPreview.toggleMode", "title": "Toggle Read / Edit Mode", "category": "Markdown Preview" },
-      { "command": "mdPreview.toggleSource", "title": "Toggle Markdown Source", "category": "Markdown Preview" },
-      { "command": "mdPreview.toggleOutline", "title": "Toggle Outline", "category": "Markdown Preview" },
-      { "command": "mdPreview.find", "title": "Find", "category": "Markdown Preview" },
-      { "command": "mdPreview.makeDefault", "title": "Use as Default Editor for Markdown", "category": "Markdown Preview" }
+      {
+        "command": "arkush.toggleMode",
+        "title": "Toggle Read / Edit Mode",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.toggleSource",
+        "title": "Toggle Markdown Source",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.openAsText",
+        "title": "Open in Text Editor",
+        "category": "Arkush",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "arkush.open",
+        "title": "Open in Arkush",
+        "category": "Arkush",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "arkush.find",
+        "title": "Find",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.findNext",
+        "title": "Find Next",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.findPrevious",
+        "title": "Find Previous",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.nextHeading",
+        "title": "Go to Next Heading",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.previousHeading",
+        "title": "Go to Previous Heading",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.toggleOutline",
+        "title": "Toggle Outline",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.zoomIn",
+        "title": "Larger Text",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.zoomOut",
+        "title": "Smaller Text",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.zoomReset",
+        "title": "Reset Text Size",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.toggleWidth",
+        "title": "Toggle Full Width",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.nextTheme",
+        "title": "Next Theme",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.previousTheme",
+        "title": "Previous Theme",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.showShortcuts",
+        "title": "Show Keyboard Shortcuts",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.bold",
+        "title": "Bold",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.italic",
+        "title": "Italic",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.strikethrough",
+        "title": "Strikethrough",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.highlight",
+        "title": "Highlight",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.code",
+        "title": "Inline Code",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.link",
+        "title": "Link",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.h0",
+        "title": "Body Text",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.h1",
+        "title": "Heading 1",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.h2",
+        "title": "Heading 2",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.h3",
+        "title": "Heading 3",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.h4",
+        "title": "Heading 4",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.h5",
+        "title": "Heading 5",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.h6",
+        "title": "Heading 6",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.bulletList",
+        "title": "Bulleted List",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.orderedList",
+        "title": "Numbered List",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.taskList",
+        "title": "Task List",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.toggleTask",
+        "title": "Check or Uncheck Task",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.quote",
+        "title": "Quote",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.codeBlock",
+        "title": "Code Block",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.table",
+        "title": "Insert Table",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.rowBelow",
+        "title": "Insert Row Below",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.rowAbove",
+        "title": "Insert Row Above",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.deleteRow",
+        "title": "Delete Row",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.columnAfter",
+        "title": "Insert Column After",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.columnBefore",
+        "title": "Insert Column Before",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.deleteColumn",
+        "title": "Delete Column",
+        "category": "Arkush"
+      },
+      {
+        "command": "arkush.makeDefault",
+        "title": "Use as Default Editor for Markdown",
+        "category": "Arkush"
+      }
     ],
     "keybindings": [
-      { "command": "mdPreview.toggleMode", "key": "ctrl+e", "mac": "cmd+e", "when": "activeCustomEditorId == 'mdPreview.editor'" },
-      { "command": "mdPreview.toggleSource", "key": "ctrl+alt+e", "mac": "cmd+alt+e", "when": "activeCustomEditorId == 'mdPreview.editor'" },
-      { "command": "mdPreview.find", "key": "ctrl+f", "mac": "cmd+f", "when": "activeCustomEditorId == 'mdPreview.editor'" }
+      {
+        "command": "arkush.toggleMode",
+        "key": "ctrl+e",
+        "mac": "cmd+e",
+        "when": "activeCustomEditorId == 'arkush.editor'"
+      },
+      {
+        "command": "arkush.toggleSource",
+        "key": "ctrl+alt+e",
+        "mac": "cmd+alt+e",
+        "when": "activeCustomEditorId == 'arkush.editor'"
+      },
+      {
+        "command": "arkush.openAsText",
+        "key": "ctrl+alt+m",
+        "mac": "cmd+alt+m",
+        "when": "activeCustomEditorId == 'arkush.editor'"
+      },
+      {
+        "command": "arkush.open",
+        "key": "ctrl+alt+m",
+        "mac": "cmd+alt+m",
+        "when": "editorLangId == markdown && editorTextFocus && !activeCustomEditorId"
+      },
+      {
+        "command": "arkush.find",
+        "key": "ctrl+f",
+        "mac": "cmd+f",
+        "when": "activeCustomEditorId == 'arkush.editor'"
+      },
+      {
+        "command": "arkush.findNext",
+        "key": "ctrl+g",
+        "mac": "cmd+g",
+        "when": "activeCustomEditorId == 'arkush.editor'"
+      },
+      {
+        "command": "arkush.findPrevious",
+        "key": "ctrl+shift+g",
+        "mac": "cmd+shift+g",
+        "when": "activeCustomEditorId == 'arkush.editor'"
+      },
+      {
+        "command": "arkush.nextHeading",
+        "key": "ctrl+alt+down",
+        "mac": "cmd+alt+down",
+        "when": "activeCustomEditorId == 'arkush.editor'"
+      },
+      {
+        "command": "arkush.previousHeading",
+        "key": "ctrl+alt+up",
+        "mac": "cmd+alt+up",
+        "when": "activeCustomEditorId == 'arkush.editor'"
+      },
+      {
+        "command": "arkush.toggleOutline",
+        "key": "ctrl+alt+o",
+        "mac": "cmd+alt+o",
+        "when": "activeCustomEditorId == 'arkush.editor'"
+      },
+      {
+        "command": "arkush.zoomIn",
+        "key": "ctrl+alt+=",
+        "mac": "cmd+alt+=",
+        "when": "activeCustomEditorId == 'arkush.editor'"
+      },
+      {
+        "command": "arkush.zoomOut",
+        "key": "ctrl+alt+-",
+        "mac": "cmd+alt+-",
+        "when": "activeCustomEditorId == 'arkush.editor'"
+      },
+      {
+        "command": "arkush.zoomReset",
+        "key": "ctrl+shift+0",
+        "mac": "cmd+shift+0",
+        "when": "activeCustomEditorId == 'arkush.editor'"
+      },
+      {
+        "command": "arkush.toggleWidth",
+        "key": "ctrl+alt+w",
+        "mac": "cmd+alt+w",
+        "when": "activeCustomEditorId == 'arkush.editor'"
+      },
+      {
+        "command": "arkush.nextTheme",
+        "key": "ctrl+alt+]",
+        "mac": "cmd+alt+]",
+        "when": "activeCustomEditorId == 'arkush.editor'"
+      },
+      {
+        "command": "arkush.previousTheme",
+        "key": "ctrl+alt+[",
+        "mac": "cmd+alt+[",
+        "when": "activeCustomEditorId == 'arkush.editor'"
+      },
+      {
+        "command": "arkush.showShortcuts",
+        "key": "ctrl+alt+/",
+        "mac": "cmd+alt+/",
+        "when": "activeCustomEditorId == 'arkush.editor'"
+      },
+      {
+        "command": "arkush.bold",
+        "key": "ctrl+b",
+        "mac": "cmd+b",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.italic",
+        "key": "ctrl+i",
+        "mac": "cmd+i",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.strikethrough",
+        "key": "ctrl+shift+x",
+        "mac": "cmd+shift+x",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.highlight",
+        "key": "ctrl+shift+h",
+        "mac": "cmd+shift+h",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.code",
+        "key": "ctrl+shift+c",
+        "mac": "cmd+shift+c",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.link",
+        "key": "ctrl+shift+k",
+        "mac": "cmd+shift+k",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.h0",
+        "key": "ctrl+alt+0",
+        "mac": "cmd+alt+0",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.h1",
+        "key": "ctrl+alt+1",
+        "mac": "cmd+alt+1",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.h2",
+        "key": "ctrl+alt+2",
+        "mac": "cmd+alt+2",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.h3",
+        "key": "ctrl+alt+3",
+        "mac": "cmd+alt+3",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.h4",
+        "key": "ctrl+alt+4",
+        "mac": "cmd+alt+4",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.h5",
+        "key": "ctrl+alt+5",
+        "mac": "cmd+alt+5",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.h6",
+        "key": "ctrl+alt+6",
+        "mac": "cmd+alt+6",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.bulletList",
+        "key": "ctrl+shift+8",
+        "mac": "cmd+shift+8",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.orderedList",
+        "key": "ctrl+shift+7",
+        "mac": "cmd+shift+7",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.taskList",
+        "key": "ctrl+shift+9",
+        "mac": "cmd+shift+9",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.toggleTask",
+        "key": "ctrl+alt+x",
+        "mac": "cmd+alt+x",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.quote",
+        "key": "ctrl+shift+.",
+        "mac": "cmd+shift+.",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.codeBlock",
+        "key": "ctrl+alt+c",
+        "mac": "cmd+alt+c",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.table",
+        "key": "ctrl+alt+t",
+        "mac": "cmd+alt+t",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+      },
+      {
+        "command": "arkush.rowBelow",
+        "key": "ctrl+enter",
+        "mac": "cmd+enter",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+      },
+      {
+        "command": "arkush.rowAbove",
+        "key": "ctrl+shift+enter",
+        "mac": "cmd+shift+enter",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+      },
+      {
+        "command": "arkush.deleteRow",
+        "key": "ctrl+shift+backspace",
+        "mac": "cmd+shift+backspace",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+      },
+      {
+        "command": "arkush.columnAfter",
+        "key": "ctrl+alt+right",
+        "mac": "cmd+alt+right",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+      },
+      {
+        "command": "arkush.columnBefore",
+        "key": "ctrl+alt+left",
+        "mac": "cmd+alt+left",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+      },
+      {
+        "command": "arkush.deleteColumn",
+        "key": "ctrl+alt+backspace",
+        "mac": "cmd+alt+backspace",
+        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+      }
     ],
     "menus": {
       "editor/title": [
-        { "command": "mdPreview.open", "when": "editorLangId == markdown && !activeCustomEditorId && !isInDiffEditor", "group": "navigation@0" },
-        { "command": "mdPreview.openAsText", "when": "activeCustomEditorId == 'mdPreview.editor'", "group": "navigation@0" }
+        {
+          "command": "arkush.open",
+          "when": "editorLangId == markdown && !activeCustomEditorId && !isInDiffEditor",
+          "group": "navigation@0"
+        },
+        {
+          "command": "arkush.openAsText",
+          "when": "activeCustomEditorId == 'arkush.editor'",
+          "group": "navigation@0"
+        }
       ],
       "explorer/context": [
-        { "command": "mdPreview.open", "when": "resourceLangId == markdown", "group": "navigation@50" }
+        {
+          "command": "arkush.open",
+          "when": "resourceLangId == markdown",
+          "group": "navigation@50"
+        }
       ],
       "commandPalette": [
-        { "command": "mdPreview.open", "when": "editorLangId == markdown" },
-        { "command": "mdPreview.openAsText", "when": "activeCustomEditorId == 'mdPreview.editor'" },
-        { "command": "mdPreview.toggleMode", "when": "activeCustomEditorId == 'mdPreview.editor'" },
-        { "command": "mdPreview.toggleSource", "when": "activeCustomEditorId == 'mdPreview.editor'" },
-        { "command": "mdPreview.toggleOutline", "when": "activeCustomEditorId == 'mdPreview.editor'" },
-        { "command": "mdPreview.find", "when": "activeCustomEditorId == 'mdPreview.editor'" }
+        {
+          "command": "arkush.toggleMode",
+          "when": "activeCustomEditorId == 'arkush.editor'"
+        },
+        {
+          "command": "arkush.toggleSource",
+          "when": "activeCustomEditorId == 'arkush.editor'"
+        },
+        {
+          "command": "arkush.openAsText",
+          "when": "activeCustomEditorId == 'arkush.editor'"
+        },
+        {
+          "command": "arkush.open",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "arkush.find",
+          "when": "activeCustomEditorId == 'arkush.editor'"
+        },
+        {
+          "command": "arkush.findNext",
+          "when": "activeCustomEditorId == 'arkush.editor'"
+        },
+        {
+          "command": "arkush.findPrevious",
+          "when": "activeCustomEditorId == 'arkush.editor'"
+        },
+        {
+          "command": "arkush.nextHeading",
+          "when": "activeCustomEditorId == 'arkush.editor'"
+        },
+        {
+          "command": "arkush.previousHeading",
+          "when": "activeCustomEditorId == 'arkush.editor'"
+        },
+        {
+          "command": "arkush.toggleOutline",
+          "when": "activeCustomEditorId == 'arkush.editor'"
+        },
+        {
+          "command": "arkush.zoomIn",
+          "when": "activeCustomEditorId == 'arkush.editor'"
+        },
+        {
+          "command": "arkush.zoomOut",
+          "when": "activeCustomEditorId == 'arkush.editor'"
+        },
+        {
+          "command": "arkush.zoomReset",
+          "when": "activeCustomEditorId == 'arkush.editor'"
+        },
+        {
+          "command": "arkush.toggleWidth",
+          "when": "activeCustomEditorId == 'arkush.editor'"
+        },
+        {
+          "command": "arkush.nextTheme",
+          "when": "activeCustomEditorId == 'arkush.editor'"
+        },
+        {
+          "command": "arkush.previousTheme",
+          "when": "activeCustomEditorId == 'arkush.editor'"
+        },
+        {
+          "command": "arkush.showShortcuts",
+          "when": "activeCustomEditorId == 'arkush.editor'"
+        },
+        {
+          "command": "arkush.bold",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.italic",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.strikethrough",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.highlight",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.code",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.link",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.h0",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.h1",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.h2",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.h3",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.h4",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.h5",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.h6",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.bulletList",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.orderedList",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.taskList",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.toggleTask",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.quote",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.codeBlock",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.table",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
+        },
+        {
+          "command": "arkush.rowBelow",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+        },
+        {
+          "command": "arkush.rowAbove",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+        },
+        {
+          "command": "arkush.deleteRow",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+        },
+        {
+          "command": "arkush.columnAfter",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+        },
+        {
+          "command": "arkush.columnBefore",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+        },
+        {
+          "command": "arkush.deleteColumn",
+          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+        }
       ]
     },
     "configuration": {
-      "title": "Markdown Preview",
+      "title": "Arkush",
       "properties": {
-        "mdPreview.defaultMode": { "type": "string", "enum": ["read", "edit"], "default": "read", "description": "The mode a document opens in." },
-        "mdPreview.theme": {
+        "arkush.defaultMode": {
           "type": "string",
-          "enum": ["Original", "VS Code", "Quiet", "Paper", "Bold", "Calm", "Focus", "Graphite", "Dusk", "Midnight"],
+          "enum": [
+            "read",
+            "edit"
+          ],
+          "default": "read",
+          "description": "The mode a document opens in."
+        },
+        "arkush.theme": {
+          "type": "string",
+          "enum": [
+            "Original",
+            "VS Code",
+            "Quiet",
+            "Paper",
+            "Bold",
+            "Calm",
+            "Focus",
+            "Graphite",
+            "Dusk",
+            "Midnight"
+          ],
           "default": "Original",
           "description": "The reading theme. Original follows VS Code's light or dark appearance; VS Code takes its colors from the current color theme."
         },
-        "mdPreview.zoom": { "type": "number", "default": 100, "minimum": 50, "maximum": 300, "description": "Text zoom, in percent." },
-        "mdPreview.fullWidth": { "type": "boolean", "default": false, "description": "Let the text use the whole width instead of an 820 px column." },
-        "mdPreview.showOutline": { "type": "boolean", "default": true, "description": "Show the document outline." },
-        "mdPreview.textAlignment": { "type": "string", "enum": ["automatic", "left", "center", "right", "justify"], "default": "automatic", "description": "Alignment of prose in Read Mode." },
-        "mdPreview.strictLineBreaks": { "type": "boolean", "default": false, "description": "Join single source line breaks into one paragraph in Read Mode, as CommonMark does." }
+        "arkush.zoom": {
+          "type": "number",
+          "default": 100,
+          "minimum": 50,
+          "maximum": 300,
+          "description": "Text zoom, in percent."
+        },
+        "arkush.fullWidth": {
+          "type": "boolean",
+          "default": false,
+          "description": "Let the text use the whole width instead of an 820 px column."
+        },
+        "arkush.showOutline": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the document outline."
+        },
+        "arkush.textAlignment": {
+          "type": "string",
+          "enum": [
+            "automatic",
+            "left",
+            "center",
+            "right",
+            "justify"
+          ],
+          "default": "automatic",
+          "description": "Alignment of prose in Read Mode."
+        },
+        "arkush.strictLineBreaks": {
+          "type": "boolean",
+          "default": false,
+          "description": "Join single source line breaks into one paragraph in Read Mode, as CommonMark does."
+        }
       }
     }
   },
@@ -81,7 +795,10 @@
     "watch": "node tools/build.mjs --watch",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs",
-    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository --no-rewrite-relative-links"
+    "package": "node tools/build.mjs && vsce package --no-dependencies --no-rewrite-relative-links --out dist/arkush.vsix",
+    "update": "bash tools/update.sh now",
+    "auto": "bash tools/update.sh",
+    "icon": "python3 tools/icon/render.py"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -90,5 +807,9 @@
     "esbuild": "^0.28.0",
     "markdown-it": "^15.2.1",
     "typescript": "^5.6.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mohinska/arkush.git"
   }
 }

@@ -8,5 +8,6 @@ samples/**
 tsconfig.json
 .gitignore
 **/*.map
-*.vsix
+**/*.vsix
+docs/**
 TODO.md

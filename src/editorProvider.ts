@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import * as vscode from "vscode";
 import { changedSpan } from "./textDiff";
 
-export const VIEW_TYPE = "mdPreview.editor";
+export const VIEW_TYPE = "arkush.editor";
 
 const SETTINGS = ["defaultMode", "theme", "zoom", "fullWidth", "showOutline", "textAlignment", "strictLineBreaks"] as const;
 
@@ -14,11 +14,22 @@ type FromWebview =
   | { type: "copy"; text: string }
   | { type: "pasteImage"; data: string; from: number; to: number }
   | { type: "setting"; key: string; value: unknown }
+  | { type: "state"; mode: "read" | "edit"; inTable: boolean }
   | { type: "error"; message: string };
 
+type State = { mode: string; inTable: boolean };
+
 function settings() {
-  const config = vscode.workspace.getConfiguration("mdPreview");
+  const config = vscode.workspace.getConfiguration("arkush");
   return Object.fromEntries(SETTINGS.map((key) => [key, config.get(key)]));
+}
+
+/** The keys of package.json for this system, for the page's tooltips and its shortcut list. */
+function shortcuts(context: vscode.ExtensionContext) {
+  const { commands, keybindings } = context.extension.packageJSON.contributes;
+  const titles = new Map<string, string>(commands.map((entry: any) => [entry.command, entry.title]));
+  return keybindings.map(({ command, key, mac }: any) =>
+    ({ name: command.slice("arkush.".length), title: titles.get(command), key: process.platform === "darwin" ? mac : key }));
 }
 
 export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
@@ -44,7 +55,14 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     };
 
     const disposables: vscode.Disposable[] = [];
-    const activate = () => { if (panel.active) this.active = { document, panel }; };
+    let state: State = { mode: "read", inTable: false };
+    const activate = () => {
+      if (!panel.active) return;
+      this.active = { document, panel };
+      // Keybindings ask for these in their "when".
+      void vscode.commands.executeCommand("setContext", "arkush.mode", state.mode);
+      void vscode.commands.executeCommand("setContext", "arkush.inTable", state.inTable);
+    };
     activate();
 
     // Edits from the page are applied one at a time, the newest text last.
@@ -109,14 +127,18 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
         })());
       }),
       vscode.workspace.onDidChangeConfiguration((event) => {
-        if (event.affectsConfiguration("mdPreview")) webview.postMessage({ type: "settings", settings: settings() });
+        if (event.affectsConfiguration("arkush")) webview.postMessage({ type: "settings", settings: settings() });
       }),
       panel.onDidChangeViewState(activate),
       webview.onDidReceiveMessage(async (message: FromWebview) => {
         switch (message.type) {
           case "ready":
             synced = document.getText();
-            webview.postMessage({ type: "init", text: synced, settings: settings() });
+            webview.postMessage({ type: "init", text: synced, settings: settings(), shortcuts: shortcuts(this.context) });
+            break;
+          case "state":
+            state = message;
+            activate();
             break;
           case "edit":
             await apply(message.text);
@@ -135,12 +157,12 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
             break;
           case "setting":
             if ((SETTINGS as readonly string[]).includes(message.key)) {
-              await vscode.workspace.getConfiguration("mdPreview")
+              await vscode.workspace.getConfiguration("arkush")
                 .update(message.key, message.value, vscode.ConfigurationTarget.Global);
             }
             break;
           case "error":
-            console.error("Markdown Preview:", message.message);
+            console.error("Arkush:", message.message);
             break;
         }
       }),
@@ -171,7 +193,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
       else if (/\.(md|markdown|mdown|mdx)$/i.test(path)) await vscode.commands.executeCommand("vscode.openWith", target, VIEW_TYPE);
       else await vscode.commands.executeCommand("vscode.open", target);
     } catch {
-      vscode.window.showWarningMessage(`Markdown Preview: ${path} was not found.`);
+      vscode.window.showWarningMessage(`Arkush: ${path} was not found.`);
     }
   }
 
@@ -192,7 +214,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
       const folderName = encodeURIComponent(`${stem}-pictures`).replace(/[()]/g, (c) => (c === "(" ? "%28" : "%29"));
       webview.postMessage({ type: "insert", text: `![](${folderName}/${name})`, from: message.from, to: message.to });
     } catch (error) {
-      vscode.window.showErrorMessage(`Markdown Preview could not save the picture: ${error instanceof Error ? error.message : error}`);
+      vscode.window.showErrorMessage(`Arkush could not save the picture: ${error instanceof Error ? error.message : error}`);
     }
   }
 
