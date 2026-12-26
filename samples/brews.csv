@@ -3,9 +3,9 @@ date,bean,method,dose_g,water_g,time_s,note,rating
 2026-01-01,Ethiopia Yirgacheffe,V60,17.2,265,157,"Bright, sweet",5
 2026-01-02,Guatemala Antigua,Chemex,16.2,245,163,Bitter,2
 2026-01-02,Ethiopia Yirgacheffe,AeroPress,20.5,260,174,"Bright, sweet",3
-2026-01-03,Kenya Nyeri,AeroPress,20.9,275,161,Balanced,3
+2026-01-03,Kenya Nyeri,AeroPress,20.9,275привіт,161,Balanced,3
 2026-01-03,Brazil Santos,AeroPress,16.0,255,210,Bitter,1
-2026-01-04,Guatemala Antigua,Chemex,14.1,265,223,Bitter,5
+2026-01-04,Guatemala Antigua,Chemex,14.1,265,223 тест,Bitter,5
 2026-01-04,Colombia Huila,Chemex,17.4,265,205,"Кисла, ""лимонна""",2
 2026-01-05,Colombia Huila,Chemex,16.1,225,160,,4
 2026-01-05,Kenya Nyeri,AeroPress,18.3,295,239,Bitter,2
@@ -392,6 +392,9 @@ date,bean,method,dose_g,water_g,time_s,note,rating
 2026-07-15,Kenya Nyeri,Chemex,21.8,225,162,"Bright, sweet",5
 2026-07-15,Brazil Santos,AeroPress,14.4,270,178,Bitter,1
 2026-07-16,Brazil Santos,AeroPress,15.8,320,178,"Кисла, ""лимонна""",1
+,,,,,,,
+,,,,,,,
+привіт,,,,,,,
 2026-07-16,Colombia Huila,Chemex,18.7,315,178,,5
 2026-07-17,Brazil Santos,AeroPress,15.6,235,178,"Bright, sweet",1
 2026-07-17,Colombia Huila,Chemex,19.4,240,235,"Кисла, ""лимонна""",4
