@@ -1,9 +1,10 @@
-// Edit Mode beyond upstream's editor: callouts and footnotes drawn as in Read Mode, and one
-// rule for where a nested line starts. Like everything in the editor the marks turn back into
-// source where the cursor is. The CodeMirror classes come from the upstream bundle, which
+// Edit Mode beyond upstream's editor: callouts, footnotes and emoji drawn as in Read Mode, one
+// rule for where a nested line starts, and editing without visible marks (rich.js). The CodeMirror classes come from the upstream bundle, which
 // hands them over through the hook tools/sync-upstream.mjs adds.
 import tokens from "../media/upstream/tokens.json";
+import { EMOJI, emojiOf } from "./emoji.js";
 import { alertTag, footnoteNumbers } from "./render.js";
+import { richText } from "./rich.js";
 
 const FOOTNOTE = /\[\^([^\]\s]+)\]/g;
 const LITERAL = /Code|Math|Comment|HTML|Frontmatter|URL|Table/;
@@ -11,7 +12,12 @@ const LITERAL = /Code|Math|Comment|HTML|Frontmatter|URL|Table/;
 const LIST = 2;
 const QUOTE = 1.25;
 
-export function editorExtras({ EditorView, Prec, BlockWrapper, ViewPlugin, Decoration, WidgetType, syntaxTree, pointerPreview, documentFind, currentFindTouches }) {
+/** What the page asks of the editor in Edit Mode: `toggle(name)` a style, and the `styles()` at the cursor. */
+export const rich = { toggle: () => false, styles: () => [] };
+
+export function editorExtras(classes) {
+  const { EditorView, Prec, BlockWrapper, ViewPlugin, Decoration, WidgetType, syntaxTree } = classes;
+  const text = richText(classes);
   class Label extends WidgetType {
     constructor(className, text, icon) { super(); Object.assign(this, { className, text, icon }); }
     eq(other) { return other.className === this.className && other.text === this.text && other.icon === this.icon; }
@@ -25,7 +31,7 @@ export function editorExtras({ EditorView, Prec, BlockWrapper, ViewPlugin, Decor
       label.append(this.text);
       return label;
     }
-    // A click goes to the editor, which puts the cursor there and shows the source.
+    // A click goes to the editor, which puts the cursor there.
     ignoreEvent() { return false; }
   }
   const replace = (...label) => Decoration.replace({ widget: new Label(...label) });
@@ -108,11 +114,6 @@ export function editorExtras({ EditorView, Prec, BlockWrapper, ViewPlugin, Decor
 
   function decorate(view, numbers) {
     const { state } = view;
-    const pointer = state.field(pointerPreview);
-    const selection = pointer?.selection ?? state.selection.main;
-    const focused = pointer ? pointer.focused : view.hasFocus;
-    const cursor = focused && (selection.empty || view.compositionStarted) ? selection.head : null;
-    const touches = (from, to) => currentFindTouches(state, from, to) || (cursor !== null && cursor >= from && cursor <= to);
     const ranges = [];
     const wrappers = [];
     const done = new Set();
@@ -168,7 +169,7 @@ export function editorExtras({ EditorView, Prec, BlockWrapper, ViewPlugin, Decor
               style: `padding-inline-start:${start};${adjacent ? "padding-top:16px;" : ""}${end ? "padding-bottom:8px;" : ""}${bars}`,
             } }).range(line.from, Math.min(state.doc.length, Math.max(last.to, last.from + 1))));
           }
-          if (callout?.line.number === line.number && !touches(line.from, line.to)) {
+          if (callout?.line.number === line.number) {
             const rest = state.sliceDoc(callout.from + callout.length, line.to);
             const gap = rest.length - rest.trimStart().length;
             ranges.push(replace("mdp-callout-label", rest.trim() ? "" : callout.title, tokens.alertIcons[callout.kind])
@@ -176,9 +177,18 @@ export function editorExtras({ EditorView, Prec, BlockWrapper, ViewPlugin, Decor
           }
         }
         if (line.text.includes("[^")) footnotes(line, quoted);
+        for (const match of line.text.matchAll(EMOJI)) {
+          const sign = emojiOf(match[1]);
+          if (sign && !literal(line.from + match.index + 1)) ranges.push(replace("mdp-emoji", sign).range(line.from + match.index, line.from + match.index + match[0].length));
+        }
       }
     }
 
+    function literal(at) {
+      let node = syntaxTree(state).resolveInner(at, 1);
+      while (node && !LITERAL.test(node.name)) node = node.parent;
+      return Boolean(node);
+    }
     function footnotes({ from, text }, quoted) {
       const definition = /^ {0,3}\[\^[^\]\s]+\]:[ \t]*/.exec(text)?.[0].length ?? 0;
       for (const match of text.matchAll(FOOTNOTE)) {
@@ -187,11 +197,9 @@ export function editorExtras({ EditorView, Prec, BlockWrapper, ViewPlugin, Decor
         const finish = defines ? from + definition : start + match[0].length;
         const number = numbers().get(match[1].toLowerCase());
         if (!number) continue;
-        let node = syntaxTree(state).resolveInner(start + 1, 1);
-        while (node && !LITERAL.test(node.name)) node = node.parent;
-        if (node) continue;
+        if (literal(start + 1)) continue;
         if (defines && !quoted) ranges.push(Decoration.line({ class: "mdp-footnote" }).range(from));
-        if (!touches(start, finish)) ranges.push(replace(defines ? "mdp-footnote-number" : "mdp-footnote-ref", defines ? `${number}.` : String(number)).range(start, finish));
+        ranges.push(replace(defines ? "mdp-footnote-number" : "mdp-footnote-ref", defines ? `${number}.` : String(number)).range(start, finish));
       }
     }
     return { decorations: Decoration.set(ranges, true), wrappers: BlockWrapper.set(wrappers, true) };
@@ -211,8 +219,11 @@ export function editorExtras({ EditorView, Prec, BlockWrapper, ViewPlugin, Decor
   }
 
   // Last in line, so that the bars go around the editor's own card of a code block.
-  return Prec.lowest(ViewPlugin.fromClass(class {
-    constructor(view) { this.draw(view); }
+  return [text.extension, Prec.lowest(ViewPlugin.fromClass(class {
+    constructor(view) {
+      Object.assign(rich, { toggle: (name) => text.toggle(view, name), styles: () => text.styles(view.state) });
+      this.draw(view);
+    }
     draw(view) {
       Object.assign(this, decorate(view, () => (this.numbers ??= footnoteNumbers(view.state.doc.toString()))));
     }
@@ -220,13 +231,10 @@ export function editorExtras({ EditorView, Prec, BlockWrapper, ViewPlugin, Decor
       const before = update.startState;
       const { state } = update;
       if (update.docChanged) this.numbers = null;
-      if (update.docChanged || update.selectionSet || update.viewportChanged || update.focusChanged
-          || syntaxTree(before) !== syntaxTree(state)
-          || before.field(pointerPreview) !== state.field(pointerPreview)
-          || before.field(documentFind) !== state.field(documentFind)) this.draw(update.view);
+      if (update.docChanged || update.viewportChanged || syntaxTree(before) !== syntaxTree(state)) this.draw(update.view);
     }
   }, {
     decorations: (plugin) => plugin.decorations,
     provide: (plugin) => EditorView.blockWrappers.of((view) => view.plugin(plugin)?.wrappers ?? BlockWrapper.set([])),
-  }));
+  }))];
 }

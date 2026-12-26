@@ -1,6 +1,7 @@
 // The page inside the VS Code editor tab: Read Mode, Edit Mode and the chrome around them.
-import { editorExtras } from "./editorExtras.js";
+import { editorExtras, rich } from "./editorExtras.js";
 import { icon } from "./icons.js";
+import { INLINE } from "./rich.js";
 import { outline, render, toggleTask } from "./render.js";
 import { keyLabel, matches as matchesKey } from "./keys.js";
 import { applyTheme, markTheme, otherTheme, themeRow } from "./theme.js";
@@ -28,7 +29,8 @@ document.body.insertAdjacentHTML("beforeend", `
     <button class="mdp-button" data-act="outline" data-key="toggleOutline" title="Outline">${icon("outline")}</button>
     <div class="mdp-segmented" role="radiogroup" aria-label="Mode">
       <button data-mode="read" data-key="toggleMode" role="radio" title="Read Mode">${icon("read")}<span>Read</span></button>
-      <button data-mode="edit" data-key="toggleMode" role="radio" title="Edit Mode">${icon("edit")}<span>Edit</span></button>
+      <button data-mode="edit" data-key="toggleMode" role="radio" title="Edit Mode: the finished page, without Markdown marks">${icon("edit")}<span>Edit</span></button>
+      <button data-mode="plain" data-key="toggleSource" role="radio" title="Plain Markdown">${icon("source")}<span>Plain</span></button>
     </div>
   </div>
   <div class="mdp-group mdp-format" role="toolbar" aria-label="Formatting">
@@ -42,7 +44,6 @@ document.body.insertAdjacentHTML("beforeend", `
       ["bulletList", "Bulleted list"], ["orderedList", "Numbered list"], ["taskList", "Task list"],
       ["quote", "Quote"], ["codeBlock", "Code block"], ["table", "Table"],
     ].map(([name, title]) => `<button class="mdp-button" data-exec="${name}" data-key="${name}" title="${title}">${icon(name)}</button>`).join("")}
-    <button class="mdp-button" data-act="source" data-key="toggleSource" title="Markdown source">${icon("source")}</button>
   </div>
   <div class="mdp-group">
     <button class="mdp-button" data-act="find" data-key="find" title="Find">${icon("search")}</button>
@@ -64,6 +65,10 @@ document.body.insertAdjacentHTML("beforeend", `
   <button class="mdp-button" data-find="-1" data-key="findPrevious" title="Previous">${icon("up")}</button>
   <button class="mdp-button" data-find="1" data-key="findNext" title="Next">${icon("down")}</button>
   <button class="mdp-button" data-find="close" title="Close">${icon("close")}</button>
+</div>
+<div class="mdp-find mdp-link" hidden>
+  ${icon("link")}<input type="text" placeholder="Address" aria-label="Address" spellcheck="false">
+  <button class="mdp-button" data-link="remove" title="Remove the link">${icon("trash")}</button>
 </div>
 <div class="mdp-workspace">
   <div class="mdp-scrim"></div>
@@ -261,7 +266,7 @@ window.__mdOpenTablePopup = (markdown) => {
   dialog.showModal();
 };
 
-let sourceMode = false;
+let sourceMode = false; // Edit Mode shows the plain Markdown: the mode "plain" on the outside.
 let sendFrame = 0;
 let pastedImage = null;
 
@@ -354,6 +359,7 @@ document.addEventListener("focusin", sendState);
 function showFormatting({ heading, commands }) {
   $(".mdp-heading").value = `h${heading}`;
   const active = new Set(commands);
+  if (!sourceMode && !inTable()) { for (const name of INLINE) active.delete(name); for (const name of rich.styles()) active.add(name); }
   const list = editor?.getListStyle?.();
   for (const button of $$("[data-exec]")) {
     const name = button.dataset.exec;
@@ -373,6 +379,8 @@ function format(name) {
   if (mode !== "edit" || !editor) return;
   if (name === "codeBlock") editor.setBlockStyle(editor.getBlockStyle() === "fenced" ? "none" : "fenced", "");
   else if (name === "table") editor.setBlockStyle("table");
+  else if (name === "link" && !sourceMode) askLink();
+  else if (INLINE.includes(name) && !sourceMode && !inTable()) { editor.focus(); rich.toggle(name); }
   else editor.exec(name);
 }
 $(".mdp-format").addEventListener("click", (event) => {
@@ -452,7 +460,22 @@ function showTableMenu(details) {
 
 const anchor = () => (mode === "edit" && editor ? editor.getScrollAnchor() : readerAnchor());
 
+const shownMode = () => (mode === "edit" && sourceMode ? "plain" : mode);
+
+/** `next`: read, edit or plain; the last two are one editor in two styles. */
 async function setMode(next, { place = anchor(), focus = true } = {}) {
+  closeLink();
+  if (next !== "read") {
+    const plain = next === "plain";
+    next = "edit";
+    if (editor && plain !== sourceMode) {
+      const seen = mode === "edit";
+      sourceMode = plain;
+      await editor.setSourceMode(plain);
+      if (seen) { finishMode(); if (focus) editor.focus(); return; }
+    }
+    sourceMode = plain;
+  }
   if (mode === "edit" && editor) { text = editorText(); }
   if (next === "edit") await openEditor();
   mode = next;
@@ -463,7 +486,6 @@ async function setMode(next, { place = anchor(), focus = true } = {}) {
   editorCSS.media = editing ? "all" : "not all";
   reader.hidden = editing;
   editorHost.hidden = !editing;
-  for (const button of $$("[data-mode]")) button.setAttribute("aria-checked", String(button.dataset.mode === next));
   if (editing) {
     // Line 1 means the very top, page padding included.
     await (place.position <= 1 ? editor.setScrollPosition(0) : editor.setScrollPosition(0, place.position, place.gap));
@@ -474,19 +496,54 @@ async function setMode(next, { place = anchor(), focus = true } = {}) {
     if (focus) reader.focus({ preventScroll: true });
   }
   if (!findBar.hidden) find(0);
+  finishMode();
+}
+function finishMode() {
+  for (const button of $$("[data-mode]")) button.setAttribute("aria-checked", String(button.dataset.mode === shownMode()));
   vscode.setState({ mode, sourceMode });
   sendState();
   updateOutline();
 }
 
-async function setSourceMode(on) {
-  sourceMode = on;
-  if (mode !== "edit") await setMode("edit");
-  await editor.setSourceMode(on);
-  $('[data-act="source"]').setAttribute("aria-pressed", String(on));
-  editor.focus();
-  vscode.setState({ mode, sourceMode });
+// MARK: - Links
+
+// An address is not on the page in Edit Mode, so it has a field of its own.
+const linkBar = $(".mdp-link");
+const linkInput = linkBar.querySelector("input");
+let linkRange = null;
+function askLink() {
+  const link = editor.getLinkSelection(true);
+  if (!link) return;
+  const source = editorText().replace(/\r\n?/g, "\n").slice(link.from, link.to);
+  const address = /^\[[\s\S]*\]\(\s*(?:<([^>]*)>|([^\s)]*))/.exec(source);
+  linkRange = link;
+  linkInput.value = address?.[1] ?? address?.[2] ?? "";
+  linkBar.querySelector("[data-link=remove]").hidden = !address;
+  const selection = getSelection();
+  const box = selection.rangeCount ? selection.getRangeAt(0).getBoundingClientRect() : null;
+  linkBar.hidden = false;
+  const known = box && (box.left || box.top);
+  linkBar.style.left = `${Math.max(Math.min(known ? box.left : innerWidth / 2 - 160, innerWidth - linkBar.offsetWidth - 12), 12)}px`;
+  linkBar.style.top = `${Math.min(known ? box.bottom + 8 : 60, innerHeight - linkBar.offsetHeight - 12)}px`;
+  linkInput.focus();
+  linkInput.select();
 }
+function closeLink(act) {
+  if (linkBar.hidden) return;
+  linkBar.hidden = true;
+  const { text: label, from, to } = linkRange;
+  const address = linkInput.value.trim();
+  if (act === "remove" || (act === "apply" && !address && to > from)) editor.insertTextAt(label, from, to);
+  else if (act === "apply" && address) editor.insertLinkFromPopover(label || address, /^[\w.-]+\.[a-z]{2,}(?:[/?#]|$)/i.test(address) ? `https://${address}` : address, from, to);
+  if (act) editor.focus();
+}
+linkBar.addEventListener("keydown", (event) => {
+  if (event.isComposing) return;
+  if (event.key === "Enter") { event.preventDefault(); closeLink("apply"); }
+  if (event.key === "Escape") { event.stopPropagation(); closeLink("cancel"); }
+});
+linkBar.addEventListener("click", (event) => { const act = event.target.closest("[data-link]")?.dataset.link; if (act) closeLink(act); });
+document.addEventListener("pointerdown", (event) => { if (!event.target.closest(".mdp-link")) closeLink(); }, true);
 
 // MARK: - Outline
 
@@ -750,14 +807,13 @@ const acts = {
     else if (drawerOpen()) closeDrawer();
     else setDrawerOpen(true);
   },
-  source: () => setSourceMode(!sourceMode),
   find: () => setFindOpen(findBar.hidden),
   reading: () => setPanelOpen(panel.hidden),
   shortcuts: () => { setPanelOpen(false); showShortcuts(); },
 };
 $(".mdp-bar").addEventListener("click", (event) => {
   const button = event.target.closest("button");
-  if (button?.dataset.mode && button.dataset.mode !== mode) setMode(button.dataset.mode);
+  if (button?.dataset.mode && button.dataset.mode !== shownMode()) setMode(button.dataset.mode);
   else if (button?.dataset.act) acts[button.dataset.act]();
 });
 document.addEventListener("pointerdown", (event) => {
@@ -785,8 +841,8 @@ reader.tabIndex = -1;
 
 // Named as in package.json, without "arkush.".
 const commands = {
-  toggleMode: () => setMode(mode === "read" ? "edit" : "read"),
-  toggleSource: () => setSourceMode(mode === "edit" ? !sourceMode : true),
+  toggleMode: () => setMode(mode !== "read" ? "read" : sourceMode ? "plain" : "edit"),
+  toggleSource: () => setMode(shownMode() === "plain" ? "edit" : "plain"),
   toggleOutline: acts.outline,
   find: () => setFindOpen(true),
   findNext: () => stepFind(1),
@@ -881,11 +937,10 @@ window.addEventListener("message", async ({ data }) => {
   switch (data.type) {
     case "init":
       text = data.text;
-      sourceMode = saved.sourceMode ?? false;
+      sourceMode = saved.sourceMode ?? data.settings.defaultMode === "plain";
       applySettings(data.settings);
       setShortcuts(data.shortcuts ?? []);
-      $('[data-act="source"]').setAttribute("aria-pressed", String(sourceMode));
-      await setMode(saved.mode ?? data.settings.defaultMode, { place: { position: 1, gap: 0 }, focus: document.hasFocus() });
+      await setMode((saved.mode === "edit" ? sourceMode ? "plain" : "edit" : saved.mode) ?? data.settings.defaultMode, { place: { position: 1, gap: 0 }, focus: document.hasFocus() });
       document.documentElement.dataset.ready = "true";
       break;
     case "update": {

@@ -213,3 +213,8 @@ kbd { font: 500 11.5px var(--chrome-font); color: var(--secondary); white-space:
 @media (prefers-reduced-motion: reduce) {
   .mdp-bar *, .mdp-panel *, .mdp-outline, .mdp-scrim { transition: none !important; }
 }
+
+/* MARK: Link address */
+
+.mdp-link { position: fixed; z-index: 20; inset: auto; }
+.mdp-link input { width: 240px; }

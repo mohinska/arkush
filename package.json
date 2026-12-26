@@ -100,12 +100,12 @@
     "commands": [
       {
         "command": "arkush.toggleMode",
-        "title": "Toggle Read / Edit Mode",
+        "title": "Read or Edit",
         "category": "Arkush"
       },
       {
         "command": "arkush.toggleSource",
-        "title": "Toggle Markdown Source",
+        "title": "Edit or Plain Markdown",
         "category": "Arkush"
       },
       {
@@ -1043,10 +1043,11 @@
           "type": "string",
           "enum": [
             "read",
-            "edit"
+            "edit",
+            "plain"
           ],
           "default": "read",
-          "description": "The mode a document opens in."
+          "description": "The mode a document opens in: the finished page, editing on that page, or plain Markdown."
         },
         "arkush.theme": {
           "type": "string",
@@ -1133,6 +1134,7 @@
     "hyparquet-compressors": "^1.1.5",
     "markdown-it": "^15.2.1",
     "markdown-it-deflist": "^3.0.1",
+    "markdown-it-emoji": "^3.1.0",
     "numfmt": "^4.2.0",
     "pdfjs-dist": "^6.5.438",
     "puppeteer-core": "^26.3.0",

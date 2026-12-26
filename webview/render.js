@@ -3,7 +3,9 @@
 // expect: source line attributes, alerts, footnotes, math, diagrams, task lists.
 import MarkdownIt from "markdown-it";
 import deflist from "markdown-it-deflist";
+import emoji from "markdown-it-emoji/lib/bare.mjs";
 import tokens from "../media/upstream/tokens.json";
+import { emojiNames } from "./emoji.js";
 
 const escapeHTML = (text) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -464,6 +466,8 @@ function createParser() {
   // Strikethrough is <del>, as cmark writes it.
   rules.s_open = () => "<del>";
   rules.s_close = () => "</del>";
+  // `:beer:`, but not smileys such as `:)`.
+  md.use(emoji, { defs: emojiNames });
   // DOMPurify checks addresses after this; keep relative and odd ones as written.
   md.validateLink = () => true;
   return md;
@@ -495,7 +499,7 @@ export function outline(source) {
   return list.flatMap((token, index) => {
     if (token.type !== "heading_open") return [];
     const text = list[index + 1].children
-      .map((child) => (["text", "code_inline"].includes(child.type) ? child.content : /break/.test(child.type) ? " " : "")).join("").trim();
+      .map((child) => (["text", "code_inline", "emoji"].includes(child.type) ? child.content : /break/.test(child.type) ? " " : "")).join("").trim();
     return [{ level: Number(token.tag[1]), text, line: token.map[0] + front.offset + 1 }];
   });
 }

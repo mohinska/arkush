@@ -39,18 +39,19 @@
 
 ### Markdown
 
-Type into the formatted document. Tables, diagrams and math are drawn in place, and the Markdown shows up where the cursor is.
+Three modes: **Read**; **Edit**, the finished page you type on; and **Plain**, the Markdown itself. Edit never shows a mark. Style text with shortcuts, the toolbar, or by typing Markdown: `**bold**` turns bold and the asterisks are gone.
 
 <p align="center">
   <img src="docs/edit.png" width="900" alt="Edit Mode in the dark theme, with the formatting toolbar" />
 </p>
 
 - Toolbar for headings, emphasis, lists, tasks, quotes, code, links and tables
+- `Cmd+Shift+K` on a link shows its address, to change or remove
 - Right-click a table cell to add, duplicate or delete rows and columns
 - Paste a picture, and it is saved to `<document>-pictures/` and linked
 - GitHub alerts and Obsidian callouts, footnotes, frontmatter, `==highlights==`, definition lists, wiki tables
 - Mermaid diagrams with zoom, KaTeX math, highlighted code with Wrap and Copy
-- Task checkboxes that change the file, and the plain Markdown source at any time
+- Emoji by name, `:beer:`, and task checkboxes that change the file
 
 ### PDF
 
@@ -145,7 +146,7 @@ Markdown:
 
 | | |
 | :--- | :--- |
-| Read / Edit, Markdown source | `Cmd+E`, `Cmd+Option+E` |
+| Read or Edit, Edit or Plain | `Cmd+E`, `Cmd+Option+E` |
 | To the text editor and back | `Cmd+Option+M` |
 | Next and previous heading | `Cmd+Option+↓`, `Cmd+Option+↑` |
 | Outline, full width | `Cmd+Option+O`, `Cmd+Option+W` |
@@ -164,7 +165,7 @@ Change any of them in VS Code's Keyboard Shortcuts: search for "Arkush".
 
 | Setting | Default | |
 | :--- | :--- | :--- |
-| `arkush.defaultMode` | `read` | Open documents in `read` or `edit` |
+| `arkush.defaultMode` | `read` | Open documents in `read`, `edit` or `plain` |
 | `arkush.theme` | `auto` | `light`, `dark`, or like VS Code |
 | `arkush.zoom` | `100` | Text size, in percent |
 | `arkush.pdfPageColors` | `original` | PDF pages in their own colors, or `theme` |
@@ -206,6 +207,7 @@ npm run sync -- ../markdown-preview
 - XLSX has no parts to read, so it is unpacked in full, up to 1 GB. The same goes for a CSV or JSONL that is not in UTF-8.
 - CSV and TSV files over 10 MB are read-only, and so are XLSX, Parquet and JSONL.
 - XLSX formulas show their last saved result. Charts, pictures and comments are not shown, and neither are old `.xls` files.
+- In Edit Mode the source still shows in a table cell while you type in it, and in an open formula or diagram.
 - Highlights are the only thing Arkush changes in a PDF. Form fields can be read, not filled in.
 - Read Mode parses with markdown-it instead of the app's swift-markdown, so rare edge cases can look different.
 

@@ -87,16 +87,3 @@ test("GitHub's colors, light and dark, in both modes", { skip: !chrome }, async 
     }
   }
 });
-
-test("a callout and a footnote show their source where the cursor is", { skip: !chrome }, async () => {
-  const tab = await open("markdown", "Beans.[^a]\n\n> [!TIP]\n> Rinse\n\n[^a]: Fresh", { settings: { defaultMode: "edit" } });
-  const lines = () => tab.page.$$eval("#editor .cm-line", (list) => list.map((line) => line.textContent));
-  const click = async (selector) => { await (await tab.page.$(selector)).click(); await wait(200); };
-  assert.ok((await lines()).includes("Tip"));
-  await click(".mdp-callout-label");
-  assert.ok((await lines()).some((line) => line.includes("[!TIP]")));
-  await click(".mdp-footnote-ref");
-  assert.ok((await lines()).includes("Beans.[^a]"));
-  assert.ok((await lines()).includes("Tip"));
-  await tab.close();
-});

@@ -17,7 +17,7 @@ for (const name of ["cmaps", "standard_fonts", "wasm", "iccs"]) {
 
 // The licenses of what is bundled into the pages.
 mkdirSync("dist/licenses", { recursive: true });
-for (const name of ["markdown-it", "markdown-it-deflist", "hyparquet", "hyparquet-compressors", "numfmt", "fflate"]) cpSync(`node_modules/${name}/LICENSE`, `dist/licenses/${name}.txt`);
+for (const name of ["markdown-it", "markdown-it-deflist", "markdown-it-emoji", "hyparquet", "hyparquet-compressors", "numfmt", "fflate"]) cpSync(`node_modules/${name}/LICENSE`, `dist/licenses/${name}.txt`);
 
 const page = { ...shared, outdir: "dist", platform: "browser", format: "esm", target: "es2022", loader: { ".json": "json", ".svg": "dataurl", ".gif": "dataurl" } };
 const builds = await Promise.all([

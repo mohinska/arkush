@@ -1,6 +1,6 @@
 // Copies the web half of Markdown Preview (https://github.com/pluk-inc/markdown-preview, MIT)
 // into media/upstream. Most files are copied byte for byte. The editor is
-// built from its source with one hook added. The editor page is a Swift
+// built from its source with a few changes. The editor page is a Swift
 // string template upstream, so its CSS and JS are extracted and its constants resolved here.
 //
 // Usage: node tools/sync-upstream.mjs <path to a markdown-preview checkout>
@@ -42,7 +42,8 @@ for (const [from, to] of [
 // MARK: - The editor bundle
 
 // Upstream's own build of the editor, plus one hook: the page can add extensions to the
-// formatted style (webview/editorExtras.js).
+// formatted style (webview/editorExtras.js), and Markdown marks are never shown there: upstream
+// brings them back where the cursor is.
 const bundle = join(up, "scripts/editor-bundle");
 const hooked = (source) => {
   const place = "      alignInactiveHeadings,\n";
@@ -50,8 +51,22 @@ const hooked = (source) => {
   // GitHub's list indent is 2em, and the editor has its own number for it.
   const box = "const MARKER_BOX_EM = 2.1\n";
   if (!source.includes(box)) throw new Error("The editor's list indent has moved");
+  for (const [from, to] of [
+    // The cursor shows no source. Only a task being typed stays as it is until it is whole.
+    ["  const sourceCaret = focused && (sel.empty || view.compositionStarted)\n    ? sel.head\n    : null\n", "  const typingCaret = focused && sel.empty ? sel.head : null\n  const sourceCaret = null\n"],
+    ["  const editingTaskMarker = (bracket) => sourceCaret != null\n    && sourceCaret > bracket && sourceCaret < bracket + 3\n", "  const editingTaskMarker = (bracket) => typingCaret != null\n    && typingCaret > bracket && typingCaret < bracket + 3\n"],
+    // Neither does a match of the search.
+    ["  const search = state.field(documentFind)\n  const match = search.matches[search.index]\n  return !!match && match.from < to && match.to > from\n", "  return false\n"],
+    // "#" is a heading, and hidden, when a space follows.
+    ["            if (!touchesLineOf(node.from)) {\n              // Keep the hidden source prefix", "            if (after === \" \" || !opening) {\n              // Keep the hidden source prefix"],
+    // Hidden by style alone it would still be text to the browser, which then types over it.
+    ["ranges.push(hiddenHeadingSource.range(prefixFrom, markTo))", "ranges.push(hide.range(prefixFrom, markTo))"],
+  ]) {
+    if (source.split(from).length !== 2) throw new Error(`The editor has changed; look again at: ${from}`);
+    source = source.replace(from, () => to);
+  }
   return source.replace(box, "const MARKER_BOX_EM = 2\n").replace(place, `${place}      ...(callbacks?.extensions ? [callbacks.extensions({
-        EditorView, Prec, BlockWrapper, ViewPlugin, Decoration, WidgetType, syntaxTree, pointerPreview, documentFind, currentFindTouches,
+        EditorView, EditorState, EditorSelection, StateField, StateEffect, Annotation, Transaction, keymap, ensureSyntaxTree, Prec, BlockWrapper, ViewPlugin, Decoration, WidgetType, syntaxTree, pointerPreview, documentFind, currentFindTouches,
       })] : []),\n`);
 };
 execFileSync("npm", ["ci", "--no-audit", "--no-fund"], { cwd: bundle, stdio: "ignore" });
@@ -231,7 +246,7 @@ Everything in this folder comes from [pluk-inc/markdown-preview](https://github.
 
 Commit: \`${commit}\`
 
-\`mdedit.min.js\` is built from its source with one hook added, so the page can add extensions.
+\`mdedit.min.js\` is built from its source with a few changes: the page can add extensions, and Markdown marks stay hidden.
 Do not edit these files. Refresh them with \`npm run sync -- <checkout>\`.
 `);
 console.log(`Synced ${commit.slice(0, 8)}: spacing ${js(spacing)}, ${Object.keys(icons).length} icons, ${Object.keys(fonts).length} fonts, ${Object.keys(themes).length} themes`);
