@@ -5,8 +5,8 @@
 <h1 align="center">Arkush</h1>
 
 <p align="center">
-  Documents in VS Code as calm, finished pages.<br>
-  Markdown, PDF, CSV, XLSX, Parquet and JSONL.
+  <strong>A clean file viewer for people who live on shortcuts.</strong><br>
+  Markdown, PDF, CSV, XLSX, Parquet and JSONL, right in VS Code.
 </p>
 
 <p align="center">
@@ -17,7 +17,14 @@
   <img src="docs/read.png" width="900" alt="Read Mode: a document with its outline, a callout, tasks and a table" />
 </p>
 
-*Arkush* (аркуш) is Ukrainian for a sheet of paper. It opens the files VS Code shows poorly as finished pages, in GitHub's light and dark look, with every action on the keyboard.
+*Arkush* (аркуш) is Ukrainian for a sheet of paper. It shows a file and little else, in GitHub's light and dark look. Every action has a key, and you need four to start:
+
+| | |
+| :--- | :--- |
+| `Cmd+Option+M` | Open a Markdown, CSV or JSONL file in Arkush, and go back to its text |
+| `Cmd+F` | Find |
+| `Cmd+Option+↓`, `Cmd+Option+↑` | Next and previous heading or page |
+| `Cmd+Option+/` | All the other shortcuts, with search |
 
 | File | What you get |
 | :--- | :--- |
@@ -64,7 +71,7 @@ Select text and press `Cmd+Shift+H`. The highlight goes into the file at once, a
   <img src="docs/table.png" width="900" alt="A workbook sorted by rating, with a selected range and its sum" />
 </p>
 
-- Click a column to sort it: up, down, and back to the order of the file
+- `Cmd+Option+S` or a click on a column sorts it: up, down, and back to the order of the file
 - Select a range to see its sum and average, and copy it into any spreadsheet
 - `Enter` or a double click on a JSONL record opens it as a tree, and the arrow keys walk it
 - A long table is divided into pages of 10,000 rows; sorting and find still cover the whole file
@@ -97,7 +104,7 @@ From then on every commit, pull or merge in this folder builds the new version, 
 
 ## Shortcuts
 
-Everything in Arkush has a key. Press `Cmd+Option+/` for the full list: type to search it, press Enter to run a command. On Windows and Linux, read `Ctrl` for `Cmd` and `Alt` for `Option`.
+Press `Cmd+Option+/` for the full list: type to search it, press Enter to run a command. On Windows and Linux, read `Ctrl` for `Cmd` and `Alt` for `Option`.
 
 Everywhere:
 

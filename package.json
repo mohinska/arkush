@@ -1,7 +1,7 @@
 {
   "name": "arkush",
   "displayName": "Arkush",
-  "description": "Documents in VS Code as calm, finished pages: Markdown, PDF, CSV, XLSX, Parquet and JSONL.",
+  "description": "A clean file viewer for people who live on shortcuts: Markdown, PDF, CSV, XLSX, Parquet and JSONL.",
   "version": "0.3.0",
   "publisher": "mohinska",
   "private": true,
