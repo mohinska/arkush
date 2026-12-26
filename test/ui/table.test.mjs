@@ -101,6 +101,34 @@ test("Parquet: types, empty values, sorting over all row groups", { skip: !chrom
   await tab.close();
 });
 
+test("JSONL: columns, a record as a tree, broken lines", { skip: !chrome }, async () => {
+  const tab = await openTable(sample("chats.jsonl"), "chats.jsonl", { width: 1500 });
+  assert.deepEqual((await tab.titles()).slice(0, 5), ["id", "model", "tokens", "ok", "messages"]);
+  await tab.press("ArrowDown", "ArrowDown", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "Enter");
+  await wait(200);
+  assert.equal(await tab.text(".tbl-record b"), "Record 2");
+  const line = () => tab.page.evaluate(() => document.activeElement.querySelector(".tree-line")?.textContent);
+  assert.equal(await line(), "messages3 items", "the key of the column is in focus");
+  await tab.press("ArrowRight", "ArrowRight");
+  assert.equal(await line(), "rolesystem");
+  await tab.press("ArrowLeft", "ArrowLeft");
+  assert.equal(await line(), "02 keys", "closed, and still there");
+  await tab.press("Escape", "ArrowDown");
+  await wait(100);
+  assert.equal(await tab.text(".tbl-record b"), "Record 3", "the tree follows the table");
+  await tab.run("find");
+  // The file has this both as letters and as \\u0421 codes.
+  await tab.page.keyboard.type("скільки кави");
+  await wait(500);
+  const all = sample("chats.jsonl").toString().split("\n").filter((text) => /Скільки кави|\\u0421\\u043a\\u0456\\u043b/.test(text)).length;
+  assert.equal((await tab.text(".mdp-count")).split(" of ")[1], String(all));
+  await tab.press("Escape", "Control+End", "Home");
+  assert.equal(await tab.page.$$eval(".tbl-c.is-broken", (cells) => cells.length), 1);
+  assert.match(await tab.text(".tbl-record p"), /not valid JSON/);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});
+
 test("a changed file keeps the sheet, the place and the order", { skip: !chrome }, async () => {
   const tab = await openTable("a,b\n1,x\n3,y\n2,z", "a.csv");
   await tab.press("ArrowDown", "ArrowDown");

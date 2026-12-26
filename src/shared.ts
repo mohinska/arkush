@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 
 export const MARKDOWN = "arkush.editor";
 export const PDF = "arkush.pdf";
-/** XLSX and Parquet open here by themselves, CSV and TSV only when asked: VS Code sets that per kind. */
+/** XLSX and Parquet open here by themselves, CSV, TSV and JSONL only when asked: VS Code sets that per kind. */
 export const TABLE = "arkush.table";
 export const CSV = "arkush.csv";
 

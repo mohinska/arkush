@@ -556,12 +556,13 @@ reader.addEventListener("scroll", markCurrentHeading, { passive: true });
 
 const findBar = $(".mdp-find");
 const findInput = findBar.querySelector("input");
+const MOST_MATCHES = 20_000;
 let matches = [];
 let matchIndex = -1;
 let lastQuery = "";
 
-function showFindCount({ index, total }) {
-  findBar.querySelector(".mdp-count").textContent = findInput.value ? (total ? `${index} of ${total}` : "No results") : "";
+function showFindCount({ index, total, more }) {
+  findBar.querySelector(".mdp-count").textContent = findInput.value ? (total ? `${index} of ${total}${more ? "+" : ""}` : "No results") : "";
 }
 
 function clearReaderFind() {
@@ -601,7 +602,7 @@ function find(step) {
       };
       const pattern = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
       for (const match of content.matchAll(pattern)) {
-        if (matches.length >= 2000) break;
+        if (matches.length >= MOST_MATCHES) break;
         const range = document.createRange();
         range.setStart(...locate(match.index, false));
         range.setEnd(...locate(match.index + match[0].length, true));
@@ -626,7 +627,7 @@ function find(step) {
     const view = reader.getBoundingClientRect();
     if (rect.top < view.top + 40 || rect.bottom > view.bottom - 40) reader.scrollTop += rect.top - view.top - view.height / 2;
   }
-  showFindCount({ index: matchIndex + 1, total: matches.length });
+  showFindCount({ index: matchIndex + 1, total: matches.length, more: matches.length >= MOST_MATCHES });
 }
 
 function setFindOpen(open) {

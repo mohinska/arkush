@@ -25,7 +25,7 @@ const chrome = createChrome({
     ${button("undo", "undo", "Undo")}${button("redo", "redo", "Redo")}
     ${button("highlight", "highlight", "Highlight the selection, or turn the highlighter on")}
     <span class="mdp-colors" role="radiogroup" aria-label="Highlight color">${COLORS.map(([name, value], index) =>
-      `<button data-run="color${index + 1}" data-key="color${index + 1}" role="radio" title="${name}" style="--ink:${value}"></button>`).join("")}</span>
+      `<button data-run="color${index + 1}" data-key="color${index + 1}" data-color="${index}" role="radio" title="${name}" style="--ink:${value}"></button>`).join("")}</span>
     ${button("deleteHighlight", "trash", "Delete the highlight")}`,
   options: `
     <div class="mdp-row"><span>Zoom</span>
@@ -244,7 +244,41 @@ eventBus.on("annotationeditoruimanager", ({ uiManager }) => {
   setColor(color, { select: false });
 });
 const undoState = {};
-eventBus.on("editingstateschanged", ({ details }) => { Object.assign(undoState, details); showUndo(); });
+eventBus.on("editingstateschanged", ({ details }) => { Object.assign(undoState, details); showUndo(); showHighlightMenu(); });
+
+/** The menu under a selected highlight: the same dots and buttons as the toolbar, in the place of pdf.js's own. */
+const inks = () => COLORS.map(([name, value], index) =>
+  `<button data-run="color${index + 1}" data-color="${index}" role="radio" title="${name}" style="--ink:${value}"></button>`).join("");
+function showHighlightMenu() {
+  requestAnimationFrame(() => {
+    const bar = container.querySelector(".highlightEditor.selectedEditor .editToolbar");
+    if (!bar) return;
+    if (!bar.querySelector(".mdp-ink-menu")) {
+      const menu = document.createElement("div");
+      menu.className = "mdp-ink-menu";
+      menu.innerHTML = `<span class="mdp-colors" role="radiogroup" aria-label="Highlight color">${inks()}</span><i class="mdp-gap"></i>${button("deleteHighlight", "trash", "Delete the highlight")}`;
+      // pdf.js takes a press here for one on the page.
+      menu.addEventListener("pointerdown", (event) => event.stopPropagation());
+      bar.append(menu);
+      markInk(marked);
+    }
+  });
+  if (!undoState.hasSelectedEditor) markInk(color);
+}
+// Selecting a highlight tells its color; a saved one can come back slightly off.
+eventBus.on("annotationeditorparamschanged", ({ details }) => {
+  const [, value] = [...details].find(([type]) => type === AnnotationEditorParamsType.HIGHLIGHT_COLOR) ?? [];
+  if (!value) return;
+  const parts = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  const [r, g, b] = parts(value);
+  const far = COLORS.map(([, hex]) => { const [x, y, z] = parts(hex); return Math.abs(x - r) + Math.abs(y - g) + Math.abs(z - b); });
+  markInk(far.indexOf(Math.min(...far)));
+});
+let marked = color;
+const markInk = (index) => {
+  marked = index;
+  for (const element of $$("[data-color]")) element.setAttribute("aria-checked", String(Number(element.dataset.color) === index));
+};
 
 function showUndo() {
   $('[data-run="undo"]').disabled = !undoState.hasSomethingToUndo;
@@ -262,7 +296,7 @@ function step(name) {
 function setColor(index, { select = true } = {}) {
   color = index;
   remember({ color });
-  for (const [at, element] of $$(".mdp-colors button").entries()) element.setAttribute("aria-checked", String(at === index));
+  markInk(index);
   document.documentElement.style.setProperty("--ink", COLORS[index][1]);
   // With a highlight selected this recolors it, else it is the color of the next one.
   if (select || !ui.hasSelection) ui?.updateParams(AnnotationEditorParamsType.HIGHLIGHT_COLOR, COLORS[index][1]);

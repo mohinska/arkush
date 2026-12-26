@@ -26,8 +26,7 @@
 | CSV, TSV | A table with a fixed header, sorting and find |
 | XLSX | The same table, with sheets as tabs and Excel's formats. Read-only |
 | Parquet | The same table, with column types. Read-only |
-
-JSONL is next: see [TODO.md](TODO.md).
+| JSONL | A row per record, and any record as a tree. Read-only |
 
 ## Features
 
@@ -67,7 +66,8 @@ Select text and press `Cmd+Shift+H`. The highlight goes into the file at once, a
 
 - Click a column to sort it: up, down, and back to the order of the file
 - Select a range to see its sum and average, and copy it into any spreadsheet
-- A million rows scroll like a hundred
+- `Enter` on a JSONL record opens it as a tree, and the arrow keys walk it
+- Ten million rows open in seconds: only what is on screen is read out of the file
 - CSV finds its own delimiter, header and encoding, old Cyrillic files included
 
 ## Install
@@ -78,7 +78,7 @@ cd arkush
 npm run update
 ```
 
-This builds the extension and installs it into VS Code. PDF, XLSX and Parquet files open in Arkush by themselves. Markdown and CSV open as text; press the Arkush button in the editor title or `Cmd+Option+M`. To always open them here, run **Arkush: Use as Default Editor for Markdown** or **Arkush: Use as Default Viewer for CSV and TSV** from the Command Palette.
+This builds the extension and installs it into VS Code. PDF, XLSX and Parquet files open in Arkush by themselves. Markdown, CSV and JSONL open as text; press the Arkush button in the editor title or `Cmd+Option+M`. To always open them here, run **Arkush: Use as Default Editor for Markdown** or **Arkush: Use as Default Viewer for CSV, TSV and JSONL** from the Command Palette.
 
 ### Keep it up to date
 
@@ -122,7 +122,8 @@ Tables:
 | :--- | :--- |
 | Move, to the edge, select a range | arrows, `Cmd` + arrows, `Shift` + arrows |
 | Sort by this column, first row as header | `Cmd+Option+S`, `Cmd+Option+R` |
-| Whole cell, fit the columns | `Enter`, `Cmd+Option+W` |
+| Whole cell or record, fit the columns | `Enter`, `Cmd+Option+W` |
+| In a record: open, close, back to the table | `→`, `←`, `Esc` |
 | Next, previous sheet | `Cmd+Option+→`, `Cmd+Option+←` |
 
 Markdown:
@@ -186,6 +187,7 @@ npm run sync -- ../markdown-preview
 
 ## Limits
 
+- A file is read into memory whole, so its size has to fit there. XLSX is unpacked in full and is the slowest to open.
 - XLSX formulas show their last saved result. Charts, pictures and comments are not shown, and neither are old `.xls` files.
 - Highlights are the only thing Arkush changes in a PDF. Form fields can be read, not filled in.
 - Read Mode parses with markdown-it instead of the app's swift-markdown, so rare edge cases can look different.

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { chrome, open, root, wait } from "./page.mjs";
+import { chrome, open, wait } from "./page.mjs";
 
-const original = readFileSync(`${root}samples/coffee.pdf`);
+const original = readFileSync(new URL("coffee.pdf", import.meta.url));
 
 async function openPDF(data = original, options) {
   const tab = await open("pdf", data, options);
@@ -61,6 +61,28 @@ test("a highlight is saved at once, and undo gives the file back", { skip: !chro
   await again.key("KeyZ", "Control");
   assert.equal(await again.highlights(), 1);
   await again.close();
+});
+
+test("the menu of a highlight shows its color, recolors and deletes", { skip: !chrome }, async () => {
+  const tab = await openPDF();
+  await tab.run("color3");
+  await tab.select(1, 5, 1, 50);
+  await tab.run("highlight");
+  await tab.run("color1");
+  const box = await (await tab.page.$(".highlightEditor")).boundingBox();
+  await tab.page.mouse.click(box.x + box.width / 2, box.y + 8);
+  await wait(400);
+  const marked = () => tab.page.$$eval('.mdp-ink-menu [aria-checked="true"]', (dots) => dots.map((dot) => dot.title));
+  assert.deepEqual(await marked(), ["Blue"]);
+  await (await tab.page.$('.mdp-ink-menu [title="Pink"]')).click();
+  await wait(400);
+  assert.deepEqual(await marked(), ["Pink"]);
+  assert.equal(await tab.saves(), 2);
+  await (await tab.page.$('.mdp-ink-menu [data-run="deleteHighlight"]')).click();
+  await wait(400);
+  assert.equal(await tab.highlights(), 0);
+  assert.ok((await tab.saved()).equals(original));
+  await tab.close();
 });
 
 test("find, pages and contents", { skip: !chrome }, async () => {

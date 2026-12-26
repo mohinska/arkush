@@ -5,7 +5,7 @@ import { watchForUpdate } from "./updateNotice";
 import { ViewerProvider } from "./viewerProvider";
 
 const viewerFor = (uri: vscode.Uri) =>
-  (/\.pdf$/i.test(uri.path) ? PDF : /\.(csv|tsv|tab)$/i.test(uri.path) ? CSV : /\.(xlsx|xlsm|parquet)$/i.test(uri.path) ? TABLE : MARKDOWN);
+  (/\.pdf$/i.test(uri.path) ? PDF : /\.(csv|tsv|tab|jsonl|ndjson)$/i.test(uri.path) ? CSV : /\.(xlsx|xlsm|parquet)$/i.test(uri.path) ? TABLE : MARKDOWN);
 
 export function activate(context: vscode.ExtensionContext) {
   const command = (id: string, run: (...args: any[]) => unknown) =>
@@ -40,7 +40,7 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.window.showInformationMessage(message);
   };
   command("arkush.makeDefault", () => makeDefault(["*.md"], MARKDOWN, "Markdown files now open in Arkush."));
-  command("arkush.makeTablesDefault", () => makeDefault(["*.csv", "*.tsv"], CSV, "CSV and TSV files now open in Arkush."));
+  command("arkush.makeTablesDefault", () => makeDefault(["*.csv", "*.tsv", "*.jsonl", "*.ndjson"], CSV, "CSV, TSV and JSONL files now open in Arkush."));
 
   // Everything else is done by the page; package.json lists the commands and their keys.
   const own = new Set(["arkush.open", "arkush.openAsText", "arkush.makeDefault", "arkush.makeTablesDefault"]);

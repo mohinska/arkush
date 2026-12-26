@@ -9,6 +9,7 @@ const load = async (entry) => {
 };
 const { parse, readCSV } = await load("webview/tables/csv.js");
 const { readXLSX, columnName, columnIndex } = await load("webview/tables/xlsx.js");
+const { readJSONL } = await load("webview/tables/jsonl.js");
 const bytes = (text) => new TextEncoder().encode(text);
 const grid = (sheet) => Array.from({ length: sheet.height }, (_, row) => Array.from({ length: sheet.width }, (_, column) => sheet.cell(row, column)?.text ?? ""));
 
@@ -32,6 +33,35 @@ test("CSV: delimiter, header, numbers, encodings", () => {
   assert.equal(readCSV(old, "x.csv").sheets[0].cell(0, 0).text, "кава");
   assert.equal(readCSV(Uint8Array.from([0xff, 0xfe, 0x61, 0, 0x2c, 0, 0x62, 0]), "x.csv").sheets[0].width, 2);
   assert.equal(readCSV(bytes("sep=;\na;b"), "x.csv").sheets[0].width, 2);
+});
+
+test("CSV: rows found on bytes are the rows of the parser", () => {
+  const text = 'a,"b\r\nc",d\r\n\r\n"",x\n""\n"q ""w"", e" tail,1\n\nlast,"open';
+  const sheet = readCSV(bytes(text), "x.csv").sheets[0];
+  const rows = parse(text, ",");
+  assert.equal(sheet.height, rows.length);
+  assert.equal(sheet.width, 3);
+  rows.forEach((row, index) => row.forEach((cell, column) => assert.equal(sheet.cell(index, column).text, cell)));
+  let seen = 0;
+  for (const { from, to, cell } of sheet.scan({})) for (let row = from; row < to; row++, seen++) assert.equal(cell(row, 0).text, rows[row][0]);
+  assert.equal(seen, rows.length);
+});
+
+test("JSONL: columns, odd lines, broken lines, escaped text", () => {
+  const sheet = readJSONL(bytes('{"id":1,"who":{"name":"A"},"ok":true}\n\n{"id":2,"extra":null,"note":"\\u043a\\u0430\\u0432\\u0430"}\r\n[1,2]\n{"id": oops}\n')).sheets[0];
+  assert.deepEqual(sheet.titles, ["value", "id", "who", "ok", "extra", "note"]);
+  assert.equal(sheet.height, 4);
+  assert.deepEqual(grid(sheet), [["", "1", '{"name":"A"}', "true", "", ""], ["", "2", "", "", "null", "кава"], ["[1,2]", "", "", "", "", ""], ['{"id": oops}', "", "", "", "", ""]]);
+  assert.equal(sheet.cell(1, 4).missing, true);
+  assert.equal(sheet.cell(0, 4).missing, undefined);
+  assert.match(sheet.cell(3, 0).broken, /JSON|token/i);
+  assert.ok([...sheet.scan({ query: "кава" })][0].cell, "escaped letters are looked at");
+  assert.equal([...sheet.scan({ query: "zzz" })][0].cell, null, "a piece without the text is passed over");
+  assert.equal(readJSONL(bytes("")).sheets[0].height, 0);
+  // A key that shows up once, far down, is no column, but find still reaches it.
+  const long = Array.from({ length: 5000 }, (_, i) => (i === 3333 ? '{"n":1,"rare":"needle"}' : '{"n":1}')).join("\n");
+  const [piece] = readJSONL(bytes(long)).sheets[0].scan({ query: "needle" });
+  assert.match(piece.others(3333), /needle/);
 });
 
 const workbook = (sheet, extra = {}) => zipSync(Object.fromEntries(Object.entries({

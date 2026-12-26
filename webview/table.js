@@ -1,9 +1,11 @@
-// The table page: CSV, TSV, XLSX and Parquet in one grid. Only the cells in view are in the
+// The table page: CSV, TSV, XLSX, Parquet and JSONL in one grid. Only the cells in view are in the
 // page, so a file with a million rows scrolls like a small one.
 import { $, $$, button, createChrome, post, remember, saved } from "./chrome.js";
 import { readCSV } from "./tables/csv.js";
+import { readJSONL } from "./tables/jsonl.js";
 import { readParquet } from "./tables/parquet.js";
 import { columnName, readXLSX } from "./tables/xlsx.js";
+import { createTree } from "./tree.js";
 
 const escapeHTML = (text) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const count = (number) => number.toLocaleString("en-US");
@@ -22,12 +24,12 @@ const chrome = createChrome({
     <div class="mdp-row"><span>Text size</span>
       <div class="mdp-stepper"><button data-run="zoomOut" data-key="zoomOut" title="Smaller">A</button><button data-run="zoomReset" class="mdp-level" data-key="zoomReset" title="Reset"></button><button data-run="zoomIn" data-key="zoomIn" title="Larger">A</button></div>
     </div>`,
-  main: `<div class="tbl"><div class="tbl-scroll" tabindex="0" role="grid" aria-label="Table"><div class="tbl-size"></div><div class="tbl-view"></div></div>
+  main: `<div class="tbl"><div class="tbl-main"><div class="tbl-scroll" tabindex="0" role="grid" aria-label="Table"><div class="tbl-size"></div><div class="tbl-view"></div></div><aside class="tbl-record" hidden></aside></div>
     <div class="tbl-cell" hidden><span class="tbl-at"></span><output></output></div>
     <footer class="tbl-foot"><div class="tbl-tabs" role="tablist"></div><span class="tbl-sum"></span><span class="tbl-count"></span></footer></div><p class="mdp-message" hidden></p>`,
   groups: {
     "Table": ["sortColumn", "toggleHeader", "expandCell", "fitColumns", ["Copy the selected cells", "ctrl+c"], ["Select everything", "ctrl+a"]],
-    "Move and find": [["Move between cells", "Arrows"], ["To the edge", "Ctrl+Arrows"], ["Select a range", "Shift+Arrows"], ["Screen up, down", "PgUp, PgDn"], "nextSheet", "previousSheet", "find", "findNext", "findPrevious"],
+    "Move and find": [["Move between cells", "Arrows"], ["To the edge", "Ctrl+Arrows"], ["Select a range", "Shift+Arrows"], ["Screen up, down", "PgUp, PgDn"], ["In a record: open, close", "→, ←"], ["From a record to the table", "Esc"], "nextSheet", "previousSheet", "find", "findNext", "findPrevious"],
     "View": ["openAsText", "zoomIn", "zoomOut", "zoomReset", "toggleTheme", "showShortcuts"],
   },
   commands: {
@@ -174,7 +176,8 @@ function paint() {
     if (row >= rowA && row <= rowB && column >= columnA && column <= columnB) names.push("is-in");
     if (row === view.row && column === view.column) names.push("is-at");
     if (cell === undefined) names.push("is-loading");
-    else if (cell?.missing) names.push("is-missing");
+    else if (cell?.broken) names.push("is-broken");
+    else if (cell?.missing || cell?.nested) names.push("is-missing");
     if (cell && isMatch?.(cell.text)) names.push(match && match[0] === real && match[1] === column ? "is-current" : "is-match");
     const align = style?.align ?? (cell?.center ? "center" : cell?.right ? "right" : "");
     // A filled cell keeps the dark or light text its color needs, whatever the theme.
@@ -195,7 +198,7 @@ function paint() {
   html.push(`<div class="tbl-body" style="top:${bodyTop}px;height:${clientHeight - bodyTop}px">`);
   const yOf = (row) => (row - pinned()) * height - top;
   block(first, last, yOf);
-  for (let row = first; row < last; row++) html.push(`<div class="tbl-n${row >= rowA && row <= rowB ? " is-in" : ""}" data-n="${row}" style="top:${yOf(row)}px;width:${side}px;height:${height}px;line-height:${height - 1}px">${rowAt(row) + (sheet.titles ? 0 : 1)}</div>`);
+  for (let row = first; row < last; row++) html.push(`<div class="tbl-n${row >= rowA && row <= rowB ? " is-in" : ""}" data-n="${row}" style="top:${yOf(row)}px;width:${side}px;height:${height}px;line-height:${height - 1}px">${rowAt(row) + (sheet.base ?? (sheet.titles ? 0 : 1))}</div>`);
   html.push("</div>");
   if (!view.header && pinned()) {
     html.push(`<div class="tbl-body tbl-pinned" style="top:${head}px;height:${frozenHeight()}px">`);
@@ -211,7 +214,19 @@ function paint() {
   }
   html.push(`<div class="tbl-corner" style="width:${side}px"></div></div>`);
   viewport.innerHTML = html.join("");
-  if (sheet.need) sheet.need(rowAt(first), rowAt(Math.max(last - 1, first)) + 1).then((loaded) => { if (loaded) { if (!view.measured) { view.measured = true; measure(); resize(); } draw(); } }).catch(fail);
+  if (sheet.need && lastColumn >= firstColumn) {
+    const its = view;
+    const rows = Array.from({ length: Math.max(last - first, 0) }, (_, at) => rowAt(first + at));
+    sheet.need(rows, firstColumn, lastColumn).then((loaded) => {
+      if (!loaded || its !== view) return;
+      // A column gets its width when its first cells are there.
+      view.sized ??= new Set();
+      const fresh = [];
+      for (let column = firstColumn; column <= lastColumn; column++) if (!view.sized.has(column)) { view.sized.add(column); fresh.push(column); }
+      if (fresh.length) { measure(fresh); resize(); }
+      draw();
+    }).catch(fail);
+  }
   describe();
 }
 const isDark = (color) => { const hex = /#([0-9a-f]{6})/i.exec(color)?.[1]; if (!hex) return false; const [r, g, b] = [0, 2, 4].map((at) => parseInt(hex.slice(at, at + 2), 16)); return r * 0.3 + g * 0.59 + b * 0.11 < 140; };
@@ -219,10 +234,11 @@ const isDark = (color) => { const hex = /#([0-9a-f]{6})/i.exec(color)?.[1]; if (
 /** The line under the table: the whole text of a cell, or the sum of a range. */
 function describe() {
   const cell = sheet.height && sheet.width ? sheet.cell(rowAt(view.row), view.column) : null;
-  $(".tbl-cell").hidden = !cell?.text || !view.touched;
+  showRecord();
+  $(".tbl-cell").hidden = !cell?.text || !view.touched || !record.hidden;
   if (cell) {
     $(".tbl-at").textContent = sheets[current].letters ? `${columnName(view.column)}${rowAt(view.row) + 1}` : titleOf(view.column);
-    const text = cell.formula ? `=${cell.formula}\n${cell.text}` : cell.text;
+    const text = cell.formula ? `=${cell.formula}\n${cell.text}` : cell.broken ? `${cell.broken}\n${cell.text}` : cell.text;
     const output = $(".tbl-cell output");
     if (output.textContent !== text) output.textContent = text;
   }
@@ -233,9 +249,10 @@ function describe() {
   if (cells > 1) {
     let sum = 0;
     let numbers = 0;
-    if (cells <= 200_000) eachSelected((cell) => { if (cell?.right && typeof cell.value === "number") { sum += cell.value; numbers++; } });
+    let whole = true;
+    if (cells <= 200_000) eachSelected((cell) => { if (cell === undefined) whole = false; else if (cell?.right && typeof cell.value === "number") { sum += cell.value; numbers++; } });
     const tidy = (number) => Number(number.toPrecision(12)).toLocaleString("en-US", { maximumFractionDigits: 6 });
-    summary = numbers > 1 ? `Sum ${tidy(sum)} · Average ${tidy(sum / numbers)} · ${count(cells)} cells` : `${count(cells)} cells`;
+    summary = whole && numbers > 1 ? `Sum ${tidy(sum)} · Average ${tidy(sum / numbers)} · ${count(cells)} cells` : `${count(cells)} cells`;
   }
   $(".tbl-sum").textContent = summary;
 }
@@ -324,17 +341,52 @@ document.addEventListener("copy", (event) => {
   if (!view?.touched || event.target.closest?.("input, output, dialog") || String(getSelection())) return;
   const quote = (text) => (/[\t\n"]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);
   const single = view.row === view.fromRow && view.column === view.fromColumn;
-  const lines = [];
-  let line = [];
-  eachSelected((cell) => line.push(single ? cell?.text ?? "" : quote(cell?.text ?? "")), () => { lines.push(line.join("\t")); line = []; });
   event.preventDefault();
-  event.clipboardData.setData("text/plain", lines.join("\n"));
-  chrome.setStatus("Copied");
+  const rows = Math.abs(view.row - view.fromRow) + 1;
+  if (rows * (Math.abs(view.column - view.fromColumn) + 1) > 5_000_000) { chrome.setStatus("Too much to copy: over 5 million cells"); return; }
+  const collect = () => {
+    const lines = [];
+    let line = [];
+    let whole = true;
+    eachSelected((cell) => { if (cell === undefined) whole = false; line.push(single ? cell?.text ?? "" : quote(cell?.text ?? "")); }, () => { lines.push(line.join("\t")); line = []; });
+    return whole || !sheet.need ? lines.join("\n") : null;
+  };
+  const text = collect();
+  if (text !== null) { event.clipboardData.setData("text/plain", text); chrome.setStatus("Copied"); return; }
+  // Parts of a Parquet file are still packed; the clipboard gets the cells when they are there.
+  const top = Math.min(view.row, view.fromRow);
+  sheet.need(Array.from({ length: rows }, (_, at) => rowAt(top + at)), Math.min(view.column, view.fromColumn), Math.max(view.column, view.fromColumn))
+    .then(() => { post({ type: "copy", text: collect() ?? "" }); chrome.setStatus("Copied"); }).catch(fail);
 });
+
+// MARK: - A record as a tree (JSONL)
+
+const record = $(".tbl-record");
+const tree = createTree(record, { copy: (text) => { post({ type: "copy", text }); chrome.setStatus("Copied"); }, leave: () => scroller.focus({ preventScroll: true }), close: () => setRecord(false) });
+let shownRecord = null;
+function setRecord(open) {
+  record.hidden = !open;
+  shownRecord = null;
+  if (!open) scroller.focus({ preventScroll: true });
+  draw();
+}
+function showRecord() {
+  if (!sheet.record || record.hidden || !sheet.height) return;
+  const row = rowAt(view.row);
+  if (shownRecord === row) return;
+  shownRecord = row;
+  const { value, broken, problem } = sheet.record(row);
+  tree.show(`Record ${count(row + 1)}`, value, broken === undefined ? null : { problem, text: broken }, titleOf(view.column));
+}
 
 function expandCell() {
   if (!view) return;
   view.touched = true;
+  if (sheet.record) {
+    if (record.hidden) setRecord(true);
+    requestAnimationFrame(() => { showRecord(); tree.focus(titleOf(view.column)); });
+    return;
+  }
   document.documentElement.classList.toggle("tbl-expanded");
   draw();
 }
@@ -349,7 +401,8 @@ function toggleHeader() {
   if (!sheet || sheet.titles) return;
   view.header = !view.header;
   $('[data-run="toggleHeader"]').setAttribute("aria-pressed", String(view.header));
-  view.sort = view.order = null;
+  view.sort = view.order = view.sorting = null;
+  sorting++;
   measure();
   resize();
   go(Math.max(view.row, 0), view.column);
@@ -357,32 +410,94 @@ function toggleHeader() {
 
 // MARK: - Sorting
 
+/** The rows of a sheet in pieces: its own way to read them, or cell by cell. */
+async function* rowsOf(sheet, options) {
+  if (sheet.scan) { yield* sheet.scan(options); return; }
+  for (let from = 0; from < sheet.height; from += 5000) yield { from, to: Math.min(from + 5000, sheet.height), cell: sheet.cell };
+}
+
+/** Lets the page answer during long work: false when that work is no longer wanted. */
+function pauses(wanted) {
+  let since = performance.now();
+  return async () => {
+    if (performance.now() - since > 30) { await new Promise((resolve) => setTimeout(resolve)); since = performance.now(); }
+    return wanted();
+  };
+}
+
+/** The numbers below `length` in the order of `compare`, by merging sorted pieces, with pauses. */
+async function sortNumbers(length, compare, alive) {
+  let from = Uint32Array.from({ length }, (_, i) => i);
+  const piece = 16_384;
+  for (let at = 0; at < length; at += piece) { from.subarray(at, at + piece).sort(compare); if (!await alive()) return null; }
+  let to = new Uint32Array(length);
+  for (let size = piece; size < length; size *= 2) {
+    for (let left = 0; left < length; left += size * 2) {
+      const middle = Math.min(left + size, length);
+      const right = Math.min(left + size * 2, length);
+      let [a, b] = [left, middle];
+      for (let at = left; at < right; at++) {
+        to[at] = a < middle && (b >= right || compare(from[a], from[b]) <= 0) ? from[a++] : from[b++];
+        if (at % 65_536 === 0 && !await alive()) return null;
+      }
+    }
+    [from, to] = [to, from];
+  }
+  return from;
+}
+
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 let sorting = 0;
 async function sortBy(column, down) {
   if (!sheet?.width) return;
   const run = ++sorting;
-  const same = view.sort?.column === column;
-  if (down === undefined && same && view.sort.down) { view.sort = view.order = null; draw(); return; }
+  // A second click while a long sort runs counts from the order that is coming.
+  const last = view.sorting ?? view.sort;
+  const same = last?.column === column;
+  if (down === undefined && same && last.down) { view.sort = view.order = view.sorting = null; chrome.setStatus(""); draw(); return; }
   const next = { column, down: down ?? same };
   const [sorted, its] = [sheet, view];
-  if (sheet.need) { chrome.setStatus("Sorting…", { hold: true }); await sheet.need(0, sheet.height); if (run !== sorting) return; }
+  view.sorting = next;
   const start = pinned();
   const length = sorted.height - start;
+  const alive = pauses(() => run === sorting && its === view);
+  if (length > 200_000) chrome.setStatus("Sorting…", { hold: true });
+  // Every cell becomes a number. Texts are ranked first: a column mostly repeats a few of
+  // them, and comparing texts by the rules of a language is slow.
+  const keys = new Float64Array(length);
+  const kinds = new Uint8Array(length); // 0 number, 1 text, 2 empty
+  const texts = new Map();
+  for await (const { from, to, cell } of rowsOf(sorted, { column })) {
+    for (let row = Math.max(from, start); row < to; row++) {
+      const found = cell(row, column);
+      const i = row - start;
+      if (!found || found.text === "" || found.missing) kinds[i] = 2;
+      else if (typeof found.value === "number") keys[i] = found.value;
+      else {
+        const text = String(found.value);
+        let id = texts.get(text);
+        if (id === undefined) texts.set(text, id = texts.size);
+        kinds[i] = 1;
+        keys[i] = id;
+      }
+    }
+    if (!await alive()) return;
+  }
+  const ranks = new Float64Array(texts.size);
+  const names = [...texts.keys()];
+  const sortedNames = await sortNumbers(names.length, (a, b) => collator.compare(names[a], names[b]) || a - b, alive);
+  if (!sortedNames) return;
+  sortedNames.forEach((id, rank) => { ranks[id] = rank; });
+  for (let i = 0; i < length; i++) if (kinds[i] === 1) keys[i] = ranks[keys[i]];
   // Numbers, then text, then empty cells, which stay last in both directions.
-  const keys = new Array(length);
-  for (let i = 0; i < length; i++) { const cell = sorted.cell(i + start, column); keys[i] = !cell || cell.text === "" ? null : cell.value; }
-  const order = Uint32Array.from({ length }, (_, i) => i);
   const turn = next.down ? -1 : 1;
-  order.sort((a, b) => {
-    const [x, y] = [keys[a], keys[b]];
-    if (x === null || y === null) return x === y ? a - b : x === null ? 1 : -1;
-    const [numberX, numberY] = [typeof x === "number", typeof y === "number"];
-    if (numberX !== numberY) return numberX ? -turn : turn;
-    return (numberX ? x - y : collator.compare(String(x), String(y))) * turn || a - b;
-  });
+  const order = await sortNumbers(length, (a, b) => {
+    if (kinds[a] !== kinds[b]) return kinds[a] === 2 ? 1 : kinds[b] === 2 ? -1 : (kinds[a] - kinds[b]) * turn;
+    return (keys[a] - keys[b]) * turn || a - b;
+  }, alive);
+  if (!order) return;
   for (let i = 0; i < length; i++) order[i] += start;
-  Object.assign(its, { sort: next, order, column, fromColumn: column });
+  Object.assign(its, { sort: next, sorting: null, order, column, fromColumn: column });
   chrome.setStatus("");
   if (its !== view) return;
   scroller.scrollTop = 0;
@@ -392,6 +507,7 @@ async function sortBy(column, down) {
 
 // MARK: - Find
 
+const MOST = 100_000;
 let finding = { query: "", list: [], at: -1, run: 0 };
 const matcher = () => { const query = finding.query.toLowerCase(); return query ? (text) => text.toLowerCase().includes(query) : null; };
 async function find(query, step) {
@@ -404,21 +520,36 @@ async function find(query, step) {
   finding = { query, list: [], at: -1, run };
   if (!query || !sheet) { chrome.setCount(0, 0); draw(); return; }
   const isMatch = matcher();
-  if (sheet.need) await sheet.need(0, sheet.height);
-  let since = performance.now();
-  for (let row = view.header ? 1 : 0; row < sheet.height && finding.list.length < 100_000; row++) {
-    const real = rowAt(row);
-    for (let column = 0; column < sheet.width; column++) if (isMatch(sheet.cell(real, column)?.text ?? "")) finding.list.push([real, column, row]);
-    // A long search lets the page breathe, and stops when another one starts.
-    if (row % 500 === 0 && performance.now() - since > 40) { chrome.setCount(finding.at + 1, finding.list.length); await new Promise((resolve) => setTimeout(resolve)); if (finding.run !== run) return; since = performance.now(); }
+  const alive = pauses(() => finding.run === run);
+  const least = view.header ? 1 : 0;
+  const found = [];
+  chrome.setCount(0, null);
+  search: for await (const { from, to, cell, others } of rowsOf(sheet, { query: query.toLowerCase() })) {
+    // A piece without the text in it comes without cells.
+    for (let row = Math.max(from, least); cell && row < to; row++) {
+      let hit = false;
+      for (let column = 0; column < sheet.width; column++) if (isMatch(cell(row, column)?.text ?? "")) { found.push([row, column]); hit = true; }
+      if (!hit && others && isMatch(others(row))) found.push([row, 0]);
+      if (found.length >= MOST) break search;
+      if (row % 200 === 0 && !await alive()) return;
+    }
+    chrome.setCount(0, found.length || null);
+    if (!await alive()) return;
   }
-  if (finding.run !== run) return;
+  // In a sorted table the matches go by the order on screen.
+  if (view.order) {
+    const places = new Uint32Array(sheet.height);
+    view.order.forEach((row, at) => { places[row] = at + pinned(); });
+    for (const match of found) match[2] = match[0] < pinned() ? match[0] : places[match[0]];
+    found.sort((a, b) => a[2] - b[2] || a[1] - b[1]);
+  } else for (const match of found) match[2] = match[0];
+  finding.list = found;
   const from = topRow();
   finding.at = Math.max(finding.list.findIndex(([, , row]) => row >= from), finding.list.length ? 0 : -1);
   showMatch();
 }
 function showMatch() {
-  chrome.setCount(finding.at + 1, finding.list.length);
+  chrome.setCount(finding.at + 1, finding.list.length, finding.list.length >= MOST);
   const match = finding.list[finding.at];
   if (match) go(match[2], match[1]);
   else draw();
@@ -439,7 +570,7 @@ async function onMessage({ type, data, name, message }) {
   const bytes = new Uint8Array(data);
   let book;
   try {
-    book = /\.parquet$/i.test(name) ? await readParquet(bytes) : /\.xls[xm]$/i.test(name) ? readXLSX(bytes) : readCSV(bytes, name);
+    book = /\.parquet$/i.test(name) ? await readParquet(bytes) : /\.xls[xm]$/i.test(name) ? readXLSX(bytes) : /\.(jsonl|ndjson)$/i.test(name) ? readJSONL(bytes) : readCSV(bytes, name);
   } catch (error) {
     // A file being written by another program is broken for a moment; the shown one stays.
     if (type === "init" || !sheets.length) fail(error);
@@ -452,9 +583,10 @@ async function onMessage({ type, data, name, message }) {
   sheets = book.sheets;
   note = book.note ?? "";
   view = null;
+  shownRecord = null;
   const again = old ? sheets.findIndex((entry) => entry.name === old.name) : -1;
   const sort = old?.view?.sort;
-  if (again >= 0) Object.assign(old.view, { sort: null, order: null });
+  if (again >= 0) Object.assign(old.view, { sort: null, order: null, sorting: null });
   showSheet(again >= 0 ? again : Math.min(type === "init" ? saved.sheet ?? 0 : 0, sheets.length - 1), again >= 0 ? old.view : undefined);
   $('[data-run="toggleHeader"]').setAttribute("aria-pressed", String(view.header));
   if (view.row >= sheet.height || view.column >= sheet.width) go(view.row, view.column);

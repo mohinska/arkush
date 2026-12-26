@@ -121,8 +121,9 @@ export function createChrome({ outline, tools, options = "", main, groups, comma
     find(findInput.value, 0);
   };
   const stepFind = (step) => { if (findBar.hidden) setFind(true); else find(findInput.value, step); };
-  const setCount = (index, total) => {
-    $(".mdp-count").textContent = findInput.value && !findBar.hidden ? (total ? `${index} of ${total}` : "No results") : "";
+  /** `more`: there are more matches than were counted. A total of null: still looking. */
+  const setCount = (index, total, more) => {
+    $(".mdp-count").textContent = findInput.value && !findBar.hidden ? (total ? `${index || "…"} of ${total}${more ? "+" : ""}` : total === null ? "…" : "No results") : "";
   };
   findInput.addEventListener("input", () => { clearTimeout(findTimer); findTimer = setTimeout(() => find(findInput.value, 0), 120); });
   findBar.addEventListener("keydown", (event) => {

@@ -1,7 +1,7 @@
 {
   "name": "arkush",
   "displayName": "Arkush",
-  "description": "Documents in VS Code as calm, finished pages: Markdown, PDF, CSV, XLSX and Parquet. JSONL is on the way.",
+  "description": "Documents in VS Code as calm, finished pages: Markdown, PDF, CSV, XLSX, Parquet and JSONL.",
   "version": "0.3.0",
   "publisher": "mohinska",
   "private": true,
@@ -18,10 +18,10 @@
     "csv",
     "xlsx",
     "parquet",
+    "jsonl",
     "viewer",
     "preview",
     "editor",
-    "wysiwyg",
     "mermaid"
   ],
   "icon": "media/icon.png",
@@ -86,6 +86,12 @@
           },
           {
             "filenamePattern": "*.tab"
+          },
+          {
+            "filenamePattern": "*.jsonl"
+          },
+          {
+            "filenamePattern": "*.ndjson"
           }
         ],
         "priority": "option"
@@ -381,7 +387,7 @@
       },
       {
         "command": "arkush.expandCell",
-        "title": "Show the Whole Cell",
+        "title": "Show the Whole Cell or Record",
         "category": "Arkush"
       },
       {
@@ -401,7 +407,7 @@
       },
       {
         "command": "arkush.makeTablesDefault",
-        "title": "Use as Default Viewer for CSV and TSV",
+        "title": "Use as Default Viewer for CSV, TSV and JSONL",
         "category": "Arkush"
       }
     ],
@@ -428,7 +434,7 @@
         "command": "arkush.open",
         "key": "ctrl+alt+m",
         "mac": "cmd+alt+m",
-        "when": "(editorLangId == markdown || resourceExtname =~ /^\\.(csv|tsv|tab)$/i) && editorTextFocus && !activeCustomEditorId"
+        "when": "(editorLangId == markdown || resourceExtname =~ /^\\.(csv|tsv|tab|jsonl|ndjson)$/i) && editorTextFocus && !activeCustomEditorId"
       },
       {
         "command": "arkush.find",
@@ -771,7 +777,7 @@
       "editor/title": [
         {
           "command": "arkush.open",
-          "when": "(editorLangId == markdown || resourceExtname =~ /^\\.(csv|tsv|tab)$/i) && !activeCustomEditorId && !isInDiffEditor",
+          "when": "(editorLangId == markdown || resourceExtname =~ /^\\.(csv|tsv|tab|jsonl|ndjson)$/i) && !activeCustomEditorId && !isInDiffEditor",
           "group": "navigation@0"
         },
         {
@@ -783,7 +789,7 @@
       "explorer/context": [
         {
           "command": "arkush.open",
-          "when": "resourceLangId == markdown || resourceExtname =~ /^\\.(pdf|csv|tsv|tab|xlsx|xlsm|parquet)$/i",
+          "when": "resourceLangId == markdown || resourceExtname =~ /^\\.(pdf|csv|tsv|tab|jsonl|ndjson|xlsx|xlsm|parquet)$/i",
           "group": "navigation@50"
         }
       ],
@@ -802,7 +808,7 @@
         },
         {
           "command": "arkush.open",
-          "when": "editorLangId == markdown || resourceExtname =~ /^\\.(csv|tsv|tab)$/i"
+          "when": "editorLangId == markdown || resourceExtname =~ /^\\.(csv|tsv|tab|jsonl|ndjson)$/i"
         },
         {
           "command": "arkush.find",

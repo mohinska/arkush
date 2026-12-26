@@ -1,24 +1,5 @@
 // CSV and TSV to rows of text (RFC 4180, with the looseness of real files).
-
-/** UTF-8 or UTF-16 by the mark at the start; bytes that are not UTF-8 are read as an old Windows encoding. */
-export function decode(bytes) {
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return { text: new TextDecoder("utf-16le").decode(bytes), encoding: "UTF-16" };
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return { text: new TextDecoder("utf-16be").decode(bytes), encoding: "UTF-16" };
-  try {
-    return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes), encoding: "UTF-8" };
-  } catch {
-    // Cyrillic words are runs of high bytes; in Western text those stand alone.
-    let high = 0;
-    let runs = 0;
-    for (let i = 0; i < bytes.length; i++) {
-      if (bytes[i] < 0xc0) continue;
-      high++;
-      if (bytes[i - 1] >= 0xc0) runs++;
-    }
-    const encoding = runs > high / 2 ? "windows-1251" : "windows-1252";
-    return { text: new TextDecoder(encoding).decode(bytes), encoding };
-  }
-}
+import { Offsets, records, toUTF8 } from "./lines.js";
 
 /** The delimiter that splits the first lines most evenly. */
 export function delimiterOf(text) {
@@ -42,7 +23,8 @@ export function parse(text, delimiter, limit = Infinity) {
   const { length } = text;
   while (i <= length && rows.length < limit) {
     let value;
-    if (text[i] === '"') {
+    const quoted = text[i] === '"';
+    if (quoted) {
       value = "";
       for (;;) {
         const end = text.indexOf('"', i + 1);
@@ -63,7 +45,7 @@ export function parse(text, delimiter, limit = Infinity) {
     }
     row.push(value);
     if (text[i] === delimiter && i < length) { i++; continue; }
-    if (row.length > 1 || row[0] !== "") rows.push(row);
+    if (row.length > 1 || row[0] !== "" || quoted) rows.push(row);
     row = [];
     if (i >= length) break;
     i += text[i] === "\r" && text[i + 1] === "\n" ? 2 : 1;
@@ -84,23 +66,52 @@ export function hasHeader(rows) {
   return true;
 }
 
-export function readCSV(bytes, name) {
-  const { text, encoding } = decode(bytes);
-  const clean = text.replace(/^\uFEFF/, "");
+/** Where every row starts, and how many cells the widest one has. The same rules as `parse`, on bytes. */
+export function indexRows(bytes, delimiter) {
+  const starts = new Offsets();
+  const mark = delimiter.charCodeAt(0);
+  const { length } = bytes;
+  let widest = 0;
+  let i = 0;
+  while (i < length) {
+    if (bytes[i] === 10 || bytes[i] === 13) { i++; continue; }
+    starts.push(i);
+    let cells = 1;
+    for (;;) {
+      if (bytes[i] === 34) {
+        i++;
+        while (i < length) { if (bytes[i] !== 34) i++; else if (bytes[i + 1] === 34) i += 2; else { i++; break; } }
+      }
+      let byte;
+      while (i < length && (byte = bytes[i]) !== mark && byte !== 10 && byte !== 13) i++;
+      if (i < length && bytes[i] === mark) { cells++; i++; } else break;
+    }
+    if (cells > widest) widest = cells;
+  }
+  return { starts, widest };
+}
+
+const cellOf = (text = "") => (isNumber(text) ? { text, value: toNumber(text), right: true } : { text, value: text });
+
+export function readCSV(file, name) {
+  let { bytes, encoding } = toUTF8(file);
+  let head = new TextDecoder().decode(bytes.subarray(0, 40_000));
   // Excel writes the delimiter in a first line of its own.
-  const told = /^sep=(.)\r?\n/i.exec(clean);
-  const body = told ? clean.slice(told[0].length) : clean;
-  const delimiter = told?.[1] ?? (/\.(tsv|tab)$/i.test(name) ? "\t" : delimiterOf(body));
-  const rows = parse(body, delimiter);
-  let width = 0;
-  for (const row of rows) if (row.length > width) width = row.length;
+  const told = /^sep=(.)\r?\n/i.exec(head);
+  if (told) { bytes = bytes.subarray(told[0].length); head = head.slice(told[0].length); }
+  const delimiter = told?.[1] ?? (/\.(tsv|tab)$/i.test(name) ? "\t" : delimiterOf(head));
+  const { starts, widest } = indexRows(bytes, delimiter);
+  const rows = records(bytes, starts, (text) => parse(text, delimiter));
+  const first = Array.from({ length: Math.min(rows.length, 50) }, (_, row) => rows.get(row));
   return {
     note: [encoding === "UTF-8" ? "" : encoding, { ",": "", "\t": /\.csv$/i.test(name) ? "tab separated" : "", ";": "semicolons", "|": "bars" }[delimiter]].filter(Boolean).join(", "),
     sheets: [{
-      name: "", width, height: rows.length, header: hasHeader(rows.slice(0, 50)),
-      cell: (row, column) => {
-        const text = rows[row][column] ?? "";
-        return isNumber(text) ? { text, value: toNumber(text), right: true } : { text, value: text };
+      name: "", width: widest, height: rows.length, header: hasHeader(first),
+      cell: (row, column) => cellOf(rows.get(row)[column]),
+      * scan({ query }) {
+        // Quotes are doubled in the file, so a query with one is looked for in every cell.
+        const worth = query && !query.includes('"') ? (text) => text.toLowerCase().includes(query) : null;
+        for (const { from, list, to } of rows.pieces(worth)) yield { from, to, cell: list && ((row, column) => cellOf(list[row - from]?.[column])) };
       },
     }],
   };
