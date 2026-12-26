@@ -4,7 +4,7 @@
 
 - [x] **PDF.** Outline, find, zoom, light and dark; highlights saved to the file at once, with undo and redo.
 - [ ] **PDF, later:** drawing and basic editing tools.
-- [x] **CSV and TSV.** A clean table: sticky header, column resize, sorting, find.
+- [x] **CSV and TSV.** A clean table: sticky header, column resize, sorting, find, editing of cells and rows.
 - [x] **XLSX.** Sheets as tabs, in the same table as CSV. Read-only at first.
 - [x] **Parquet.** In the same table. Read-only.
 - [x] **JSONL.** One record per row, with a record opening as a tree. Must stay fast on large files.

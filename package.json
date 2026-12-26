@@ -632,19 +632,19 @@
         "command": "arkush.rowBelow",
         "key": "ctrl+enter",
         "mac": "cmd+enter",
-        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+        "when": "(activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable) || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.rowAbove",
         "key": "ctrl+shift+enter",
         "mac": "cmd+shift+enter",
-        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+        "when": "(activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable) || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.deleteRow",
         "key": "ctrl+shift+backspace",
         "mac": "cmd+shift+backspace",
-        "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+        "when": "(activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable) || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.columnAfter",
@@ -704,13 +704,13 @@
         "command": "arkush.undo",
         "key": "ctrl+z",
         "mac": "cmd+z",
-        "when": "activeCustomEditorId == 'arkush.pdf'"
+        "when": "activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.redo",
         "key": "ctrl+shift+z",
         "mac": "cmd+shift+z",
-        "when": "activeCustomEditorId == 'arkush.pdf'"
+        "when": "activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.nextPage",
@@ -940,15 +940,15 @@
         },
         {
           "command": "arkush.rowBelow",
-          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+          "when": "(activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable) || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.rowAbove",
-          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+          "when": "(activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable) || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.deleteRow",
-          "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
+          "when": "(activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable) || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.columnAfter",
@@ -988,11 +988,11 @@
         },
         {
           "command": "arkush.undo",
-          "when": "activeCustomEditorId == 'arkush.pdf'"
+          "when": "activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.redo",
-          "when": "activeCustomEditorId == 'arkush.pdf'"
+          "when": "activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.nextPage",

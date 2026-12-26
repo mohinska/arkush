@@ -84,6 +84,13 @@ body { font: 13px/1.4 var(--chrome-font); }
 .tbl-cell output { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text; }
 .tbl-expanded .tbl-cell output { max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tbl-foot { display: flex; flex: none; align-items: center; gap: 16px; min-height: 30px; padding: 0 12px; border-top: 1px solid var(--rule); color: var(--secondary); font-size: 12px; white-space: nowrap; }
+.tbl-main { position: relative; }
+.tbl-edit { position: absolute; z-index: 4; box-sizing: border-box; margin: 0; border: 0; outline: 2px solid var(--link); outline-offset: -1px; border-radius: 3px; resize: none; overflow: auto; color: var(--text); background: var(--mdp-page-bg); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18); font-family: var(--chrome-font); font-variant-numeric: tabular-nums; white-space: pre-wrap; scrollbar-width: none; }
+.tbl-add { position: absolute; display: flex; align-items: center; padding: 0 10px; color: var(--tertiary); cursor: pointer; }
+.tbl-add:hover { color: var(--link); }
+.mdp-menu button:has(kbd) { display: flex; justify-content: space-between; gap: 28px; }
+.mdp-menu kbd { color: var(--tertiary); font: inherit; }
+.mdp-menu button:hover kbd { color: inherit; }
 .tbl-pager { display: inline-flex; align-items: center; gap: 2px; }
 .tbl-pager[hidden] { display: none; }
 .tbl-pager .mdp-page input { width: 48px; }

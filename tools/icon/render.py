@@ -4,7 +4,7 @@
     pip install bpy pillow          # Blender 5 as a Python module, needs Python 3.13
     python3 tools/icon/render.py    # or: npm run icon; add --draft for a quick, noisy look
 
-A white sheet stands on a pale floor with a matte "#" and a glowing text cursor on it.
+A white sheet of paper stands on a black floor with a "#" and a lit text cursor on it.
 """
 import math
 import os
@@ -13,16 +13,12 @@ import tempfile
 
 import bpy
 from mathutils import Vector
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DRAFT = "--draft" in sys.argv
-# Linear RGB.
-FLOOR = (0.62, 0.70, 0.85)
-INK = (0.014, 0.015, 0.018)
-CURSOR, CURSOR_POWER = (1, 0.075, 0.02), 1.9  # a warm, pale core
-HALO = (255, 112, 40)  # sRGB
-STUDIO = 0.8  # how bright the lamps are; the cursor needs some room to shine
+# The floor and the cursor, in linear RGB.
+FLOOR, GLOW = (0.016, 0.016, 0.018), (1, 0.55, 0.05)
 WIDTH, LENGTH, THICK = 2.5, 3.75, 0.17
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -53,14 +49,17 @@ def bend(p):
     return Vector((p.x, y - math.sin(a) * p.z, z + math.cos(a) * p.z))
 
 
-def material(name, color, roughness, glow=0.0):
+def material(name, color, roughness, coat=0.0, glow=None, strength=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     shader = m.node_tree.nodes["Principled BSDF"].inputs
     shader["Base Color"].default_value = (*color, 1)
     shader["Roughness"].default_value = roughness
-    shader["Emission Color"].default_value = (*color, 1)
-    shader["Emission Strength"].default_value = glow
+    shader["Coat Weight"].default_value = coat
+    shader["Coat Roughness"].default_value = 0.08
+    if glow:
+        shader["Emission Color"].default_value = (*glow, 1)
+        shader["Emission Strength"].default_value = strength
     return m
 
 
@@ -138,9 +137,9 @@ low, high, lean = THICK - 0.05, THICK + 0.13, 0.10
 cx, cy, half = -0.27, 2.36, 0.122
 hash_bars = [bar(cx + dx - lean, cy - 0.68, cx + dx + lean, cy + 0.68, half, low, high) for dx in (-0.27, 0.27)]
 hash_bars += [bar(cx - 0.65 + shift, cy + dy, cx + 0.65 + shift, cy + dy, half, low, high) for dy, shift in ((0.26, 0.035), (-0.26, -0.035))]
-finish(hash_bars, material("ink", INK, 0.62), fine * 0.8, "hash")
+finish(hash_bars, material("ink", (0.010, 0.011, 0.014), 0.16, coat=1.0), fine * 0.8, "hash")
 finish([bar(0.80, cy - 0.66, 0.80, cy + 0.66, 0.085, low, high)],
-       material("cursor", CURSOR, 0.6, glow=CURSOR_POWER), fine * 0.8, "cursor")
+       material("cursor", GLOW, 0.35, glow=GLOW, strength=0.9), fine * 0.8, "cursor")
 
 bpy.ops.mesh.primitive_plane_add(size=80, location=(0, 0, 0))
 bpy.context.object.data.materials.append(material("floor", FLOOR, 0.5))
@@ -148,7 +147,7 @@ bpy.context.object.data.materials.append(material("floor", FLOOR, 0.5))
 
 def area(location, target, size, power, color):
     light = bpy.data.lights.new("light", "AREA")
-    light.shape, light.size, light.energy, light.color = "DISK", size, power * STUDIO, color
+    light.shape, light.size, light.energy, light.color = "DISK", size, power, color
     lamp = bpy.data.objects.new("light", light)
     lamp.location = location
     lamp.rotation_euler = (Vector(target) - Vector(location)).to_track_quat("-Z", "Y").to_euler()
@@ -162,7 +161,7 @@ area((-1.0, 6.5, 5.0), middle, 3.0, 260, (0.9, 0.95, 1))
 world = bpy.data.worlds.new("world")
 world.use_nodes = True
 world.node_tree.nodes["Background"].inputs[0].default_value = (0.75, 0.8, 0.9, 1)
-world.node_tree.nodes["Background"].inputs[1].default_value = 0.35 * STUDIO
+world.node_tree.nodes["Background"].inputs[1].default_value = 0.35
 scene.world = world
 
 camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
@@ -193,19 +192,6 @@ with tempfile.TemporaryDirectory() as folder:
     scene.render.filepath = f"{folder}/icon.png"
     bpy.ops.render.render(write_still=True)
     picture = Image.open(scene.render.filepath).convert("RGB")
-
-    # A second picture with the lamps off finds the cursor; blurred copies of it make the halo.
-    for thing in scene.objects:
-        thing.hide_render = thing.type == "LIGHT"
-    world.node_tree.nodes["Background"].inputs[1].default_value = 0
-    scene.cycles.samples = 16
-    bpy.ops.render.render(write_still=True)
-    lit = Image.open(scene.render.filepath).convert("HSV").getchannel("V").point(lambda v: 255 if v > 235 else 0)
-    glow = Image.composite(Image.new("RGB", lit.size, HALO), Image.new("RGB", lit.size), lit)
-    for radius, strength in ((0.006, 0.5), (0.02, 0.6), (0.055, 0.6)):
-        halo = glow.filter(ImageFilter.GaussianBlur(lit.width * radius)).point(lambda v, k=strength: int(v * k))
-        picture = ImageChops.screen(picture, halo)
-
     os.makedirs(f"{ROOT}/docs", exist_ok=True)
     rounded(picture, 512).save(f"{ROOT}/docs/icon.png", optimize=True)
     rounded(picture, 256).save(f"{ROOT}/media/icon.png", optimize=True)

@@ -8,6 +8,7 @@ type FromPage =
   | { type: "ready" }
   | { type: "save"; id: number; data: Uint8Array }
   | { type: "ask"; id: number; method: string; args: unknown }
+  | { type: "paste" }
   | { type: "copy"; text: string }
   | { type: "openLink"; href: string }
   | { type: "setting"; key: string; value: unknown }
@@ -18,10 +19,11 @@ const fingerprint = (data: Uint8Array) => createHash("sha256").update(data).dige
 // Tables from this size on are never loaded whole: a worker reads the parts that are looked at.
 const LARGE = 10_000_000;
 const IN_PARTS = /\.(csv|tsv|tab|jsonl|ndjson|parquet)$/i;
+const EDITABLE = /\.(csv|tsv|tab)$/i;
 // What a page can be given at once. An XLSX is one packed file and has no parts.
 const MOST = 1_000_000_000;
 
-/** Tabs that show a file from its bytes: PDF, and the tables. Only PDF pages save. */
+/** Tabs that show a file from its bytes: PDF, and the tables. PDF, CSV and TSV pages save. */
 export class ViewerProvider implements vscode.CustomReadonlyEditorProvider {
   constructor(private readonly context: vscode.ExtensionContext, private readonly viewType: string) {}
 
@@ -43,11 +45,13 @@ export class ViewerProvider implements vscode.CustomReadonlyEditorProvider {
     let ready = false;
     let saving = Promise.resolve();
     const name = uri.path.split("/").pop()!;
+    const savable = this.viewType === PDF || EDITABLE.test(name);
+    const kind = this.viewType === PDF ? "PDF" : "file";
     let reader: Worker | undefined;
     const closeReader = () => { reader?.removeAllListeners(); reader?.on("error", () => {}); reader?.terminate(); reader = undefined; };
     const show = (type: "init" | "file", content: object) => webview.postMessage({
       type, name, settings: settings(), shortcuts: shortcuts(this.context, this.viewType),
-      writable: this.viewType === PDF && vscode.workspace.fs.isWritableFileSystem(uri.scheme) !== false, ...content,
+      writable: savable && vscode.workspace.fs.isWritableFileSystem(uri.scheme) !== false, ...content,
     });
     const problemOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
     /** Opens a large file in parts. False when it has to be loaded whole: it is not in UTF-8. */
@@ -56,7 +60,7 @@ export class ViewerProvider implements vscode.CustomReadonlyEditorProvider {
       const its = reader = new Worker(this.context.asAbsolutePath("dist/reader.js"), { workerData: { path: uri.fsPath, name } });
       const failed = (message: string) => { webview.postMessage({ type: "failed", message }); closeReader(); resolve(true); };
       its.on("message", (message) => {
-        if (message.type === "opened") { show(type, { opened: message }); resolve(true); } else if (message.type === "whole") { closeReader(); resolve(false); } else if (message.type === "failed") failed(message.message);
+        if (message.type === "opened") { show(type, { opened: message, writable: false }); resolve(true); } else if (message.type === "whole") { closeReader(); resolve(false); } else if (message.type === "failed") failed(message.message);
         else webview.postMessage(message);
       });
       its.on("error", (error) => failed(problemOf(error)));
@@ -88,6 +92,7 @@ export class ViewerProvider implements vscode.CustomReadonlyEditorProvider {
       await show(type, { data });
     };
     const write = async (data: Uint8Array) => {
+      if (vscode.workspace.textDocuments.some((open) => open.isDirty && open.uri.toString() === uri.toString())) return "It has unsaved changes in the text editor. Save them there first.";
       if (fingerprint(await vscode.workspace.fs.readFile(uri)) !== known) return "changed";
       const before = known;
       // Set first: the watcher can report the write before it returns.
@@ -123,19 +128,22 @@ export class ViewerProvider implements vscode.CustomReadonlyEditorProvider {
             await send("init");
             break;
           case "save":
-            if (this.viewType !== PDF) break;
+            if (!savable || reader) break;
             saving = saving.then(async () => {
               let problem: string;
               try { problem = await write(new Uint8Array(message.data)); } catch (error) { problem = error instanceof Error ? error.message : String(error); }
               await webview.postMessage({ type: "saved", id: message.id, problem });
               if (problem === "changed") {
-                vscode.window.showWarningMessage("Another program changed this PDF, so Arkush shows the new version and did not save the last highlight.");
+                vscode.window.showWarningMessage(`Another program changed this ${kind}, so Arkush shows the new version and did not save your last change.`);
                 await send("file");
-              } else if (problem) vscode.window.showErrorMessage(`Arkush could not save the PDF: ${problem}`);
+              } else if (problem) vscode.window.showErrorMessage(`Arkush could not save the ${kind}: ${problem}`);
             });
             break;
           case "ask":
             reader?.postMessage({ id: message.id, method: message.method, args: message.args });
+            break;
+          case "paste":
+            webview.postMessage({ type: "pasted", text: await vscode.env.clipboard.readText() });
             break;
           case "copy":
             await vscode.env.clipboard.writeText(message.text);

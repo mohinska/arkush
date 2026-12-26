@@ -1,5 +1,5 @@
 // CSV and TSV to rows of text (RFC 4180, with the looseness of real files).
-import { Offsets, records, toUTF8 } from "./lines.js";
+import { join, Offsets, records, toUTF8 } from "./lines.js";
 
 /** The delimiter that splits the first lines most evenly. */
 export function delimiterOf(text) {
@@ -108,20 +108,27 @@ export const cellsOf = (list, from) => (row, column) => cellOf(list[row - from]?
 export const canHave = (query) => (query && !query.includes('"') ? (text) => text.toLowerCase().includes(query) : null);
 
 export function readCSV(file, name) {
-  let { bytes, encoding } = toUTF8(file);
+  const { bytes, encoding, encode } = toUTF8(file);
   const { skip, delimiter } = lookAt(new TextDecoder().decode(bytes.subarray(0, 40_000)), name);
-  bytes = bytes.subarray(skip);
+  const lead = bytes.slice(0, skip);
+  return {
+    note: [encoding === "UTF-8" ? "" : encoding, delimiterNote(delimiter, name)].filter(Boolean).join(", "),
+    sheets: [sheetOf(bytes.subarray(skip), delimiter)],
+    /** The whole file with other rows, in the encoding it came in. */
+    fileOf: (rows) => encode(join(lead, rows)),
+  };
+}
+
+/** The table of some rows in UTF-8. `source` is what an edit starts from. */
+export function sheetOf(bytes, delimiter) {
   const { starts, widest } = indexRows(bytes, delimiter);
   const rows = records(bytes, starts, (text) => parse(text, delimiter));
   const first = Array.from({ length: Math.min(rows.length, 50) }, (_, row) => rows.get(row));
   return {
-    note: [encoding === "UTF-8" ? "" : encoding, delimiterNote(delimiter, name)].filter(Boolean).join(", "),
-    sheets: [{
-      name: "", width: widest, height: rows.length, header: hasHeader(first),
-      cell: (row, column) => cellOf(rows.get(row)[column]),
-      * scan({ query }) {
-        for (const { from, list, to } of rows.pieces(canHave(query))) yield { from, to, cell: list && cellsOf(list, from) };
-      },
-    }],
+    name: "", width: widest, height: rows.length, header: hasHeader(first), source: { bytes, starts, delimiter },
+    cell: (row, column) => cellOf(rows.get(row)[column]),
+    * scan({ query }) {
+      for (const { from, list, to } of rows.pieces(canHave(query))) yield { from, to, cell: list && cellsOf(list, from) };
+    },
   };
 }

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/icon.png" width="160" alt="A white sheet of paper with a # and a glowing orange cursor" />
+  <img src="docs/icon.png" width="160" alt="A white sheet of paper on black, with a # and a glowing yellow cursor" />
 </p>
 
 <h1 align="center">Arkush</h1>
@@ -30,7 +30,7 @@
 | :--- | :--- |
 | Markdown | Reading and editing on the formatted page |
 | PDF | Reading, contents, find, and highlights saved into the file |
-| CSV, TSV | A table with a fixed header, sorting and find |
+| CSV, TSV | A table with a fixed header, sorting and find. Cells and rows can be edited |
 | XLSX | The same table, with sheets as tabs and Excel's formats. Read-only |
 | Parquet | The same table, with column types. Read-only |
 | JSONL | A row per record, and any record as a tree. Read-only |
@@ -72,6 +72,7 @@ Select text and press `Cmd+Shift+H`. The highlight goes into the file at once, a
 </p>
 
 - `Cmd+Option+S` or a click on a column sorts it: up, down, and back to the order of the file
+- Type into a CSV or TSV cell to change it; `Cmd+Enter` adds a row, and so does `Tab` after the last cell. The file is saved at once, with undo and redo, and everything you did not touch keeps its quotes, line ends and encoding
 - Select a range to see its sum and average, and copy it into any spreadsheet
 - `Enter` or a double click on a JSONL record opens it as a tree, and the arrow keys walk it
 - A long table is divided into pages of 10,000 rows; sorting and find still cover the whole file
@@ -130,7 +131,12 @@ Tables:
 | :--- | :--- |
 | Move, to the edge, select a range | arrows, `Cmd` + arrows, `Shift` + arrows |
 | Sort by this column, first row as header | `Cmd+Option+S`, `Cmd+Option+R` |
-| Whole cell or record, fit the columns | `Enter`, `Cmd+Option+W` |
+| Edit a cell of a CSV; finish, give up | `Enter` or any letter; `Enter` or `Tab`, `Esc` |
+| New row below, above, delete rows | `Cmd+Enter`, `Cmd+Shift+Enter`, `Cmd+Shift+Backspace` |
+| Clear, cut, paste cells | `Delete`, `Cmd+X`, `Cmd+V` |
+| Undo, redo | `Cmd+Z`, `Cmd+Shift+Z` |
+| Whole cell, fit the columns | `Space`, `Cmd+Option+W` |
+| JSONL record as a tree | `Enter` |
 | In a record: open, close, back to the table | `→`, `←`, `Esc` |
 | Next, previous page, go to page | `Cmd+Option+↓`, `Cmd+Option+↑`, `Cmd+Option+G` |
 | Next, previous sheet | `Cmd+Option+→`, `Cmd+Option+←` |
@@ -198,6 +204,7 @@ npm run sync -- ../markdown-preview
 ## Limits
 
 - XLSX has no parts to read, so it is unpacked in full, up to 1 GB. The same goes for a CSV or JSONL that is not in UTF-8.
+- CSV and TSV files over 10 MB are read-only, and so are XLSX, Parquet and JSONL.
 - XLSX formulas show their last saved result. Charts, pictures and comments are not shown, and neither are old `.xls` files.
 - Highlights are the only thing Arkush changes in a PDF. Form fields can be read, not filled in.
 - Read Mode parses with markdown-it instead of the app's swift-markdown, so rare edge cases can look different.

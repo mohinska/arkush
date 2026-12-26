@@ -126,6 +126,12 @@ test("JSONL: columns, a record as a tree, broken lines", { skip: !chrome }, asyn
   await wait(200);
   assert.equal(await tab.text(".tbl-record b"), "Record 3", "and opens it");
   await tab.press("Escape");
+  await tab.page.click('[data-run="toggleRecord"]');
+  const place = await tab.page.$eval('.tbl-c[data-r="5"][data-c="0"]', (cell) => { const box = cell.getBoundingClientRect(); return [box.x + 20, box.y + 10]; });
+  await tab.page.mouse.click(...place, { count: 2, delay: 40 });
+  await wait(200);
+  assert.equal(await tab.text(".tbl-record b"), "Record 6", "so does a double click");
+  await tab.press("Escape");
   await tab.run("find");
   // The file has this both as letters and as \\u0421 codes.
   await tab.page.keyboard.type("скільки кави");
@@ -175,6 +181,117 @@ test("a million rows", { skip: !chrome }, async () => {
   await tab.run("sortColumn");
   await tab.page.waitForFunction(() => document.querySelector('.tbl-c[data-r="1"][data-c="0"]')?.textContent === "999999", { timeout: 20000 });
   await tab.close();
+});
+
+const saves = (tab) => tab.page.evaluate(() => window.saves.map((data) => new TextDecoder().decode(data)));
+
+test("CSV: editing, new rows, undo, paste; every change is saved", { skip: !chrome }, async () => {
+  const source = 'n,word\r\n1,"one, two"\r\n\r\n3,three';
+  const tab = await openTable(source, "a.csv");
+  const last = async () => { await wait(80); return (await saves(tab)).at(-1); };
+  const type = (text) => tab.page.keyboard.type(text);
+  await tab.press("ArrowDown", "ArrowRight");
+  await tab.press("KeyU");
+  await type("но");
+  await tab.press("Enter");
+  assert.equal(await last(), 'n,word\r\n1,"uно"\r\n\r\n3,three', "typing replaces, and only that cell");
+  assert.deepEqual(await tab.at(), [2, 1], "Enter goes down");
+  await tab.press("Enter");
+  await type("; more");
+  await tab.press("Escape");
+  assert.deepEqual(await tab.row(2), ["3", "three"], "Escape gives up");
+  assert.equal((await saves(tab)).length, 1);
+  await tab.press("Enter");
+  await type("; \"x\"");
+  await tab.press("Tab");
+  assert.equal(await last(), 'n,word\r\n1,"uно"\r\n\r\n3,"three; ""x"""\r\n,', "Tab after the last cell adds a row");
+  assert.deepEqual(await tab.at(), [3, 0]);
+  await type("4");
+  await tab.press("Tab");
+  await type("four");
+  await tab.press("Enter");
+  assert.ok((await last()).endsWith("\r\n4,four"));
+  await tab.run("rowAbove");
+  assert.deepEqual([await tab.at(), await tab.row(3), await tab.row(4)], [[3, 1], ["", ""], ["4", "four"]]);
+  await tab.run("deleteRow");
+  assert.ok((await last()).endsWith('""x"""\r\n4,four'));
+  for (let i = 0; i < 6; i++) await tab.run("undo");
+  assert.equal(await last(), source.replace('"one, two"', '"uно"'));
+  await tab.run("undo");
+  assert.equal(await last(), source, "undo gives back the very same file");
+  for (let i = 0; i < 9; i++) await tab.run("redo");
+  assert.ok((await last()).endsWith('""x"""\r\n4,four'));
+  // Paste goes on into new rows; the page asks VS Code for the clipboard.
+  await tab.press("ArrowLeft", "Control+KeyV");
+  assert.ok(await tab.page.evaluate(() => posted.some(({ type }) => type === "paste")));
+  await tab.page.evaluate(() => window.postMessage({ type: "pasted", text: '7\tseven\n8\t"eight\nlines"\n' }, "*"));
+  assert.ok((await last()).endsWith('\r\n7,seven\r\n8,"eight\nlines"'));
+  await tab.press("Shift+ArrowRight", "Delete");
+  assert.ok((await last()).includes("\r\n,\r\n8,"));
+  assert.equal(await tab.text(".mdp-status"), "Saved");
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});
+
+test("CSV: editing a sorted table, the menu and the last line", { skip: !chrome }, async () => {
+  const tab = await openTable("n,w\n3,c\n1,a\n2,b\n", "a.csv");
+  const order = async () => (await Promise.all([1, 2, 3, 4].map(tab.row))).map(([n]) => n);
+  await tab.press("ArrowDown");
+  await tab.run("sortColumn");
+  await tab.page.keyboard.type("9");
+  await tab.press("Enter");
+  assert.deepEqual(await order(), ["9", "2", "3", undefined], "a row stays in place while it is edited");
+  assert.equal((await saves(tab)).at(-1), "n,w\n3,c\n9,a\n2,b\n");
+  await tab.run("rowBelow");
+  assert.deepEqual(await order(), ["9", "2", "", "3"]);
+  assert.equal((await saves(tab)).at(-1), "n,w\n3,c\n9,a\n2,b\n,\n");
+  await tab.run("undo");
+  await tab.press("Shift+ArrowUp");
+  await tab.run("deleteRow");
+  assert.equal((await saves(tab)).at(-1), "n,w\n3,c\n");
+  await tab.run("undo");
+  assert.deepEqual(await order(), ["9", "2", "3", undefined]);
+  await tab.page.click('.tbl-c[data-r="2"][data-c="1"]', { button: "right" });
+  assert.match(await tab.text(".mdp-menu"), /Edit Cell.*Insert Row Above.*Delete Row/);
+  await tab.page.evaluate(() => [...document.querySelectorAll(".mdp-menu button")].find((item) => /Below/.test(item.textContent)).click());
+  await wait(100);
+  assert.deepEqual(await order(), ["9", "2", "", "3"]);
+  const { x, y } = await tab.page.$eval(".tbl-add", (add) => { const box = add.getBoundingClientRect(); return { x: box.x + 20, y: box.y + 10 }; });
+  await tab.page.mouse.click(x, y);
+  await tab.page.keyboard.type("5");
+  await tab.press("Enter");
+  assert.equal((await saves(tab)).at(-1), "n,w\n3,c\n9,a\n2,b\n,\n5,\n");
+  const click = async (row, column, options) => {
+    const place = await tab.page.$eval(`.tbl-c[data-r="${row}"][data-c="${column}"]`, (found) => { const box = found.getBoundingClientRect(); return [box.x + 20, box.y + 10]; });
+    await tab.page.mouse.click(...place, { delay: 40, ...options });
+  };
+  await click(1, 1, { count: 2 });
+  await tab.page.keyboard.type("!");
+  await click(4, 0);
+  await wait(100);
+  assert.deepEqual(await tab.row(1), ["9", "a!"], "a click elsewhere keeps what was typed");
+  assert.deepEqual(await tab.at(), [4, 0]);
+  await tab.page.evaluate(() => { window.saveProblem = "No space left"; });
+  await tab.press("Delete");
+  await wait(100);
+  assert.match(await tab.text(".mdp-status"), /Not saved. No space left/);
+  assert.deepEqual(tab.errors, []);
+  await tab.close();
+});
+
+test("an empty CSV can be filled, XLSX stays read-only", { skip: !chrome }, async () => {
+  const tab = await openTable("", "a.csv");
+  await tab.run("rowBelow");
+  await tab.page.keyboard.type("hi");
+  await tab.press("Enter");
+  assert.equal((await saves(tab)).at(-1), "hi\n");
+  await tab.close();
+  const book = await openTable(sample("brews.xlsx"), "brews.xlsx");
+  await book.press("ArrowDown", "KeyA", "Delete");
+  assert.equal(await book.text(".mdp-status"), "Read-only");
+  assert.equal(await book.page.$(".tbl-add"), null);
+  assert.deepEqual([...book.errors, ...tab.errors], []);
+  await book.close();
 });
 
 test("pages: buttons, keys, arrows over the edge, find on another page", { skip: !chrome }, async () => {

@@ -190,7 +190,7 @@ export function createChrome({ outline, tools, side = "", options = "", main, gr
       if (label) element.title = `${element.title} (${label})`;
     }
     $("[data-label]").textContent = labels.get("showShortcuts") ?? "";
-    $(".mdp-key-groups").replaceChildren(...Object.entries(groups).map(([title, names]) => {
+    $(".mdp-key-groups").replaceChildren(...Object.entries(groups).filter(([, names]) => list.some(({ name }) => names.includes(name))).map(([title, names]) => {
       const section = document.createElement("section");
       section.append(Object.assign(document.createElement("h2"), { textContent: title }));
       for (const name of names) {
@@ -248,5 +248,5 @@ export function createChrome({ outline, tools, side = "", options = "", main, gr
     else onMessage(data);
   });
 
-  return { get settings() { return settings; }, save, run, setOutline, markOutline, setCount, setStatus, get isFinding() { return !findBar.hidden; } };
+  return { keyOf: (name) => keys.find((entry) => entry.name === name)?.key ?? "", get settings() { return settings; }, save, run, setOutline, markOutline, setCount, setStatus, get isFinding() { return !findBar.hidden; } };
 }

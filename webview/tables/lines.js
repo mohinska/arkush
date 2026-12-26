@@ -18,18 +18,15 @@ function transcode(bytes, encoding) {
   const encoder = new TextEncoder();
   const parts = [];
   for (let at = 0; at < bytes.length; at += CHUNK) parts.push(encoder.encode(decoder.decode(bytes.subarray(at, at + CHUNK), { stream: at + CHUNK < bytes.length })));
-  const result = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
-  let at = 0;
-  for (const part of parts) { result.set(part, at); at += part.length; }
-  return result;
+  return join(...parts);
 }
 
 /** The file as UTF-8 without a mark: by the mark at its start, else an old Windows encoding when it is not UTF-8. */
 export function toUTF8(bytes) {
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return { bytes: transcode(bytes, "utf-16le"), encoding: "UTF-16" };
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return { bytes: transcode(bytes, "utf-16be"), encoding: "UTF-16" };
-  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) bytes = bytes.subarray(3);
-  if (isUTF8(bytes)) return { bytes, encoding: "UTF-8" };
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return { bytes: transcode(bytes, "utf-16le"), encoding: "UTF-16", encode: (text) => toUTF16(text, true) };
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return { bytes: transcode(bytes, "utf-16be"), encoding: "UTF-16", encode: (text) => toUTF16(text, false) };
+  const mark = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0;
+  if (isUTF8(bytes)) return { bytes: bytes.subarray(mark), encoding: "UTF-8", encode: (text) => join(bytes.subarray(0, mark), text) };
   // Cyrillic words are runs of high bytes; in Western text those stand alone.
   let high = 0;
   let runs = 0;
@@ -39,7 +36,31 @@ export function toUTF8(bytes) {
     if (bytes[i - 1] >= 0xc0) runs++;
   }
   const encoding = runs > high / 2 ? "windows-1251" : "windows-1252";
-  return { bytes: transcode(bytes, encoding), encoding };
+  return { bytes: transcode(bytes, encoding), encoding, encode: (text) => toOneByte(text, encoding) };
+}
+
+export function join(...parts) {
+  const result = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let at = 0;
+  for (const part of parts) { result.set(part, at); at += part.length; }
+  return result;
+}
+
+// Back from UTF-8 to the encoding a file came in.
+function toUTF16(bytes, little) {
+  const text = new TextDecoder().decode(bytes);
+  const view = new DataView(new ArrayBuffer(2 + text.length * 2));
+  view.setUint16(0, 0xfeff, little);
+  for (let i = 0; i < text.length; i++) view.setUint16(2 + i * 2, text.charCodeAt(i), little);
+  return new Uint8Array(view.buffer);
+}
+function toOneByte(bytes, encoding) {
+  const codes = new Map([...new TextDecoder(encoding).decode(Uint8Array.from({ length: 256 }, (_, i) => i))].map((letter, code) => [letter, code]));
+  const letters = [...new TextDecoder().decode(bytes)];
+  return Uint8Array.from(letters, (letter) => {
+    if (!codes.has(letter)) throw new Error(`This file is in ${encoding}, which has no “${letter}”`);
+    return codes.get(letter);
+  });
 }
 
 /** A list of offsets that grows. */

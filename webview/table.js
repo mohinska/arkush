@@ -2,7 +2,9 @@
 // page, so a file with a million rows scrolls like a small one.
 import { $, $$, button, createChrome, post, remember, saved } from "./chrome.js";
 import { icon } from "./icons.js";
-import { readCSV } from "./tables/csv.js";
+import { keyLabel } from "./keys.js";
+import { parse, readCSV, sheetOf } from "./tables/csv.js";
+import { deleteRows, insertRows, orderWith, orderWithout, pasted, setCells, splice } from "./tables/edit.js";
 import { readJSONL } from "./tables/jsonl.js";
 import { readParquet } from "./tables/parquet.js";
 import { remoteSheet } from "./tables/remote.js";
@@ -24,7 +26,7 @@ let note = "";
 const chrome = createChrome({
   tools: `<span class="tbl-pager" hidden>${button("previousPage", "up", "Previous page")}${button("nextPage", "down", "Next page")}
     <label class="mdp-page"><input type="text" inputmode="numeric" aria-label="Page" data-key="goToPage" title="Go to page"> <span></span></label></span>`,
-  side: `<button class="mdp-button" data-run="toggleRecord" data-key="expandCell" title="Show the record as a tree" hidden>${icon("record")}</button>`,
+  side: `<span class="tbl-pager tbl-undo" hidden>${button("undo", "undo", "Undo")}${button("redo", "redo", "Redo")}</span><button class="mdp-button" data-run="toggleRecord" data-key="expandCell" title="Show the record as a tree" hidden>${icon("record")}</button>`,
   options: `
     <div class="mdp-row tbl-first"><span>First row</span>
       <div class="mdp-segmented" role="radiogroup"><button data-run="headerOn" data-key="toggleHeader" role="radio" title="The first row names the columns">Header</button><button data-run="headerOff" data-key="toggleHeader" role="radio" title="The first row is data">Data</button></div>
@@ -32,17 +34,23 @@ const chrome = createChrome({
     <div class="mdp-row"><span>Text size</span>
       <div class="mdp-stepper"><button data-run="zoomOut" data-key="zoomOut" title="Smaller">A</button><button data-run="zoomReset" class="mdp-level" data-key="zoomReset" title="Reset"></button><button data-run="zoomIn" data-key="zoomIn" title="Larger">A</button></div>
     </div>`,
-  main: `<div class="tbl"><div class="tbl-main"><div class="tbl-scroll" tabindex="0" role="grid" aria-label="Table"><div class="tbl-size"></div><div class="tbl-view"></div></div><aside class="tbl-record" hidden></aside></div>
+  main: `<div class="tbl"><div class="tbl-main"><div class="tbl-scroll" tabindex="0" role="grid" aria-label="Table"><div class="tbl-size"></div><div class="tbl-view"></div></div><aside class="tbl-record" hidden></aside><textarea class="tbl-edit" rows="1" spellcheck="false" aria-label="Cell" hidden></textarea></div>
     <div class="tbl-cell" hidden><span class="tbl-at"></span><output></output></div>
-    <footer class="tbl-foot"><div class="tbl-tabs" role="tablist"></div><span class="tbl-sum"></span><span class="tbl-count"></span></footer></div><p class="mdp-message" hidden></p>`,
+    <footer class="tbl-foot"><div class="tbl-tabs" role="tablist"></div><span class="tbl-sum"></span><span class="tbl-count"></span></footer></div><p class="mdp-message" hidden></p><div class="mdp-menu" role="menu" hidden></div>`,
   groups: {
     "Table": ["sortColumn", "toggleHeader", "expandCell", "fitColumns", ["Copy the selected cells", "ctrl+c"], ["Select everything", "ctrl+a"]],
-    "Move and find": [["Move between cells", "Arrows"], ["To the edge", "Ctrl+Arrows"], ["Select a range", "Shift+Arrows"], ["Screen up, down", "PgUp, PgDn"], ["In a record: open, close", "→, ←"], ["From a record to the table", "Esc"], "nextPage", "previousPage", "goToPage", "nextSheet", "previousSheet", "find", "findNext", "findPrevious"],
+    "Edit CSV and TSV": [["Edit the cell", "Enter"], ["Replace it", "Any letter"], ["Line break in a cell", "Alt+Enter"], ["Next cell; a new row after the last", "Tab"], "rowBelow", "rowAbove", "deleteRow", ["Clear the cells", "Delete"], ["Cut", "ctrl+x"], ["Paste", "ctrl+v"], "undo", "redo"],
+    "Move and find": [["Show the whole cell", "Space"], ["Move between cells", "Arrows"], ["To the edge", "Ctrl+Arrows"], ["Select a range", "Shift+Arrows"], ["Screen up, down", "PgUp, PgDn"], ["In a record: open, close", "→, ←"], ["From a record to the table", "Esc"], "nextPage", "previousPage", "goToPage", "nextSheet", "previousSheet", "find", "findNext", "findPrevious"],
     "View": ["openAsText", "zoomIn", "zoomOut", "zoomReset", "toggleTheme", "showShortcuts"],
   },
   commands: {
     sortColumn: () => view && sortBy(view.column),
     toggleHeader, expandCell, fitColumns,
+    rowBelow: () => newRow(1),
+    rowAbove: () => newRow(0),
+    deleteRow: () => removeRows(),
+    undo: () => { if (!editing) stepBack(undone, done); }, // In a cell the browser undoes the typing.
+    redo: () => { if (!editing) stepBack(done, undone); },
     headerOn: () => view && !view.header && toggleHeader(),
     headerOff: () => view?.header && toggleHeader(),
     toggleRecord: () => { if (record.hidden) expandCell(); else setRecord(false); },
@@ -268,10 +276,12 @@ function paint() {
     }
   };
   const bodyTop = head + frozenHeight();
+  if (editing) placeEditor(side + edges[editing.column] - left, bodyTop + (editing.row - pageStart()) * height - top, bodyTop);
   html.push(`<div class="tbl-body" style="top:${bodyTop}px;height:${clientHeight - bodyTop}px">`);
   const yOf = (row) => (row - pageStart()) * height - top;
   block(first, last, yOf);
   for (let row = first; row < last; row++) html.push(`<div class="tbl-n${row >= rowA && row <= rowB ? " is-in" : ""}" data-n="${row}" style="top:${yOf(row)}px;width:${side}px;height:${height}px;line-height:${height - 1}px">${rowAt(row) + (sheet.base ?? (sheet.titles ? 0 : 1))}</div>`);
+  if (writable && view.page === pages() - 1) html.push(`<div class="tbl-add" style="top:${yOf(Math.max(pageEnd(), pinned()))}px;left:${side - left}px;height:${height}px">+ New row</div>`);
   html.push("</div>");
   if (!view.header && pinned()) {
     html.push(`<div class="tbl-body tbl-pinned" style="top:${head}px;height:${frozenHeight()}px">`);
@@ -354,16 +364,20 @@ function eachSelected(visit, endOfRow) {
 function go(row, column, extend) {
   const least = view.header ? 1 : 0;
   view.touched = true;
-  view.row = Math.max(Math.min(row, sheet.height - 1), Math.min(least, sheet.height - 1));
+  view.row = Math.max(Math.min(row, sheet.height - 1), Math.min(least, sheet.height - 1), 0);
   view.column = Math.max(Math.min(column, sheet.width - 1), 0);
   if (!extend) { view.fromRow = view.row; view.fromColumn = view.column; }
   reveal(view.row, view.column);
   draw();
 }
 
-scroller.addEventListener("keydown", (event) => {
-  if (!sheet?.width || event.altKey) return;
+document.addEventListener("keydown", (event) => {
+  // VS Code can take the focus for a moment, as for the clipboard, and give it back to the page as a whole.
+  if (event.target === document.body) scroller.focus({ preventScroll: true }); else if (event.target !== scroller) return;
+  if (!sheet?.width) return;
   const main = event.metaKey || event.ctrlKey;
+  if (editKey(event, main)) return;
+  if (event.altKey) return;
   const page = Math.max(Math.floor((scroller.clientHeight - headHeight()) / rowHeight()) - 1, 1);
   const { row, column } = view;
   const moves = {
@@ -389,6 +403,7 @@ let dragging = null;
 viewport.addEventListener("pointerdown", (event) => {
   if (event.button !== 0) return;
   const { target } = event;
+  if (target.className === "tbl-add") { addRow(); return; }
   if (target.dataset.w) { dragging = { column: Number(target.dataset.w), x: event.clientX, width: view.widths[target.dataset.w] }; event.preventDefault(); } else if (target.dataset.c) {
     dragging = { cells: true };
     go(Number(target.dataset.r), Number(target.dataset.c), event.shiftKey);
@@ -417,8 +432,22 @@ viewport.addEventListener("click", (event) => {
   const heading = event.target.closest("[data-h]");
   if (heading && !event.target.dataset.w && performance.now() - justResized > 50) sortBy(Number(heading.dataset.h));
 });
-viewport.addEventListener("dblclick", (event) => {
-  if (event.target.dataset.w) { const column = Number(event.target.dataset.w); if (sheet.widths) sheet.widths[column] = undefined; view.fixed?.delete(column); view.widths[column] = undefined; measure([column]); resize(); draw(); } else if (event.target.dataset.c) expandCell();
+viewport.addEventListener("dblclick", ({ target }) => {
+  if (!target.dataset.w) return;
+  const column = Number(target.dataset.w);
+  if (sheet.widths) sheet.widths[column] = undefined;
+  view.fixed?.delete(column);
+  view.widths[column] = undefined;
+  measure([column]);
+  resize();
+  draw();
+});
+// Cells are drawn anew after the first press, and then no `dblclick` comes.
+viewport.addEventListener("mousedown", (event) => {
+  if (event.detail !== 2 || event.button !== 0 || !document.elementFromPoint(event.clientX, event.clientY)?.dataset.c) return;
+  event.preventDefault();
+  dragging = null;
+  if (writable) startEdit(); else expandCell();
 });
 
 document.addEventListener("copy", (event) => {
@@ -441,6 +470,275 @@ document.addEventListener("copy", (event) => {
   needSelected()
     .then(() => { post({ type: "copy", text: collect() ?? "" }); chrome.setStatus("Copied"); }).catch(fail);
 });
+
+// MARK: - Editing (CSV and TSV)
+
+let writable = false; // The table can be changed, and every change goes to the file at once.
+let readOnly = ""; // Why it cannot.
+let fileOf = null; // The whole file from its rows.
+let editing = null; // The cell being typed in: { row, column, text }.
+let done = []; // Changes that can be undone, and the undone ones.
+let undone = [];
+const field = $(".tbl-edit");
+
+/** The keys that change a table. True when this was one. */
+function editKey(event, main) {
+  const { key } = event;
+  const letter = key.length === 1 && key !== " " && !main;
+  const clears = !main && !event.altKey && (key === "Delete" || key === "Backspace");
+  const starts = key === "F2" || (key === "Enter" && !main && !event.altKey && !sheet.record);
+  const clip = main && !event.altKey && !event.shiftKey && { KeyX: "cut", KeyV: "paste" }[event.code];
+  if (!letter && !clears && !starts && !clip) {
+    // Tab goes through the cells of a table that is being filled in, row after row.
+    if (key !== "Tab" || !writable || !view.touched) return false;
+    event.preventDefault();
+    step(event.shiftKey ? -1 : 1);
+    return true;
+  }
+  if (!writable) {
+    if (key === "Enter") return false;
+    if (clip !== "cut") chrome.setStatus(readOnly);
+    return true;
+  }
+  if (!view.touched) go(Math.max(view.row, topRow()), view.column);
+  if (letter) { startEdit(""); return true; } // The letter itself lands in the field, which has the focus by then.
+  event.preventDefault();
+  if (starts) startEdit();
+  else if (clears) clearCells();
+  else if (clip === "cut") cut();
+  else post({ type: "paste" });
+  return true;
+}
+
+function startEdit(text) {
+  if (!writable || view.row < pinned() || view.row >= sheet.height) return;
+  const { row, column } = view;
+  const before = sheet.cell(rowAt(row), column).text;
+  go(row, column);
+  editing = { row, column, before };
+  field.value = text ?? before;
+  field.hidden = false;
+  field.style.fontSize = `${13 * scale}px`;
+  paint();
+  field.focus({ preventScroll: true });
+  field.setSelectionRange(field.value.length, field.value.length);
+}
+function placeEditor(left, top, least) {
+  const height = rowHeight();
+  const room = scroller.clientWidth - left - 8;
+  ruler.font = `13px ${getComputedStyle(field).fontFamily}`;
+  const text = Math.max(...field.value.split("\n").map((line) => ruler.measureText(line).width)) * 1.04 * scale + 26;
+  const wide = Math.min(Math.max(width(editing.column) + 1, text), Math.max(Math.min(480, room), 80));
+  Object.assign(field.style, { left: `${left - 1}px`, top: `${top - 1}px`, width: `${wide}px`, height: `${height}px`, lineHeight: `${Math.round(18 * scale)}px`, padding: `${Math.round(5 * scale)}px 9px` });
+  field.style.height = `${Math.min(Math.max(field.scrollHeight, height + 1), 260)}px`;
+  field.style.visibility = top < least - 2 || top > scroller.clientHeight ? "hidden" : "";
+}
+/** Ends typing in a cell; the text is kept unless `cancel`. */
+function endEdit(cancel) {
+  if (!editing) return;
+  const { row, column, before } = editing;
+  const text = field.value;
+  editing = null;
+  const focused = document.activeElement === field;
+  field.hidden = true;
+  if (focused) scroller.focus({ preventScroll: true });
+  if (!cancel && text !== before) change({ changes: setCells(sheet.source, [{ row: rowAt(row), column, text }]), columns: [column], from: { row: rowAt(row), column } });
+  draw();
+}
+field.addEventListener("input", () => draw());
+field.addEventListener("blur", () => endEdit());
+field.addEventListener("keydown", (event) => {
+  if (event.isComposing) return;
+  const { key } = event;
+  if (key === "Escape") event.stopPropagation();
+  if (key === "Escape") { event.preventDefault(); endEdit(true); } else if (key === "Enter" && event.altKey) { event.preventDefault(); field.setRangeText("\n", field.selectionStart, field.selectionEnd, "end"); draw(); } else if (key === "Tab" || (key === "Enter" && !event.metaKey && !event.ctrlKey)) {
+    event.preventDefault();
+    const back = event.shiftKey ? -1 : 1;
+    endEdit();
+    if (key === "Tab") step(back); else go(Math.max(view.row + back, pinned()), view.column);
+  }
+});
+
+/** The next cell of a row, on to the next row, and a new one after the last. */
+function step(by) {
+  const column = view.column + by;
+  if (column >= 0 && column < sheet.width) go(view.row, column);
+  else if (column < 0) { if (view.row > pinned()) go(view.row - 1, sheet.width - 1); } else if (view.row + 1 < sheet.height) go(view.row + 1, 0);
+  else addRow();
+}
+
+const selectedRows = () => {
+  const rows = [];
+  for (let row = Math.max(Math.min(view.row, view.fromRow), pinned()); row <= Math.min(Math.max(view.row, view.fromRow), sheet.height - 1); row++) rows.push(row);
+  return rows;
+};
+const selectedColumns = () => { const from = Math.min(view.column, view.fromColumn); return Array.from({ length: Math.abs(view.column - view.fromColumn) + 1 }, (_, at) => from + at); };
+
+/** Asks for a table that can be changed, and ends typing in a cell. */
+const ready = () => { if (!sheet) return false; if (!writable) { chrome.setStatus(readOnly); return false; } endEdit(); return true; };
+function addRow() {
+  if (ready()) addRows(sheet.height, sheet.height, 0);
+}
+function newRow(after) {
+  if (!ready()) return;
+  if (!sheet.height || !view.touched) { addRow(); return; }
+  const at = Math.max(view.row, pinned() - after);
+  addRows(rowAt(at) + after, at + after, view.column);
+}
+/** One empty row: at a place in the file, and at one in the table, which differ when it is sorted. */
+function addRows(row, place, column) {
+  change({ changes: insertRows(sheet.source, row, [Array(Math.max(sheet.width, 1)).fill("")]), added: { rows: [row], places: [place - pinned()] }, to: { row, column } });
+}
+function removeRows() {
+  if (!ready() || !view.touched) return;
+  const places = selectedRows();
+  if (!places.length) return;
+  const rows = places.map(rowAt);
+  const next = places.at(-1) + 1 < sheet.height ? places[0] : Math.max(places[0] - 1, 0);
+  change({ changes: deleteRows(sheet.source, rows), removed: { rows, places: places.map((place) => place - pinned()) }, place: next });
+}
+function clearCells() {
+  const columns = selectedColumns();
+  change({ changes: setCells(sheet.source, selectedRows().flatMap((row) => columns.map((column) => ({ row: rowAt(row), column, text: "" })))) });
+}
+function cut() {
+  const columns = selectedColumns();
+  const quote = (text) => (/[\t\n"]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);
+  const single = columns.length === 1 && view.row === view.fromRow;
+  post({ type: "copy", text: selectedRows().map((row) => columns.map((column) => { const { text } = sheet.cell(rowAt(row), column); return single ? text : quote(text); }).join("\t")).join("\n") });
+  clearCells();
+}
+function paste(text) {
+  if (!text || !ready()) return;
+  const rows = pasted(text, parse);
+  const places = selectedRows();
+  const columns = selectedColumns();
+  const top = places[0] ?? sheet.height;
+  const edits = [];
+  const fresh = [];
+  // One value fills everything selected; more go from the first selected cell on, into new rows if need be.
+  if (rows.length === 1 && rows[0].length === 1) for (const row of places) for (const column of columns) edits.push({ row: rowAt(row), column, text: rows[0][0] });
+  else rows.forEach((cells, i) => {
+    if (top + i < sheet.height) cells.forEach((value, at) => edits.push({ row: rowAt(top + i), column: columns[0] + at, text: value }));
+    else { const record = [...Array(columns[0]).fill(""), ...cells]; while (record.length < sheet.width) record.push(""); fresh.push(record); }
+  });
+  const { height } = sheet;
+  const wide = Math.max(...rows.map((cells) => cells.length));
+  change({
+    changes: [...setCells(sheet.source, edits), ...(fresh.length ? insertRows(sheet.source, height, fresh) : [])],
+    ...(fresh.length && { added: { rows: fresh.map((_, i) => height + i), places: fresh.map((_, i) => height + i - pinned()) } }),
+    columns: Array.from({ length: wide }, (_, at) => columns[0] + at),
+  });
+}
+
+const fileRow = () => (view.row < sheet.height ? rowAt(view.row) : 0);
+/** Where a row of the file is in the table. */
+const placeOf = (row) => (view.order && row >= pinned() ? view.order.indexOf(row) + pinned() : row);
+
+/**
+ * Makes a change, remembers how to take it back, and saves the file. `added` and `removed`:
+ * rows of the file with their places in the table; `to`: the cell to go to, by row of the
+ * file, or `place`, a row of the table; `columns`: those that may need more width.
+ */
+function change({ to, place, columns = [], from = { row: fileRow(), column: view.column }, ...edit }) {
+  if (!edit.changes.length) return;
+  const inverse = perform(edit, columns);
+  if (to) go(placeOf(to.row), to.column);
+  else if (place !== undefined) go(place, view.column);
+  done.push({ edit: inverse, from, columns });
+  if (done.length > 1000) done.shift();
+  undone = [];
+  showUndo();
+  save();
+}
+function perform({ changes, added, removed }, columns) {
+  const { source } = sheet;
+  const { bytes, inverse } = splice(source.bytes, changes);
+  // A sort or a search that still runs is about the table as it was.
+  sorting++;
+  finding = { ...finding, list: [], at: -1, run: finding.run + 1 };
+  if (view.sorting) { view.sorting = null; chrome.setStatus(""); }
+  const before = sheet.width;
+  sheet = sheets[current] = sheetOf(bytes, source.delimiter);
+  if (view.order && removed) view.order = orderWithout(view.order, removed.rows);
+  if (view.order && added) { const list = added.rows.map((row, i) => [row, added.places[i]]).sort(([a], [b]) => a - b); view.order = orderWith(view.order, pinned(), list.map(([row]) => row), list.map(([, at]) => at)); }
+  const fresh = Array.from({ length: Math.max(sheet.width - before, 0) }, (_, at) => before + at);
+  resize();
+  measure([...new Set([...columns, ...fresh])].filter((column) => column < sheet.width));
+  resize();
+  draw();
+  return { changes: inverse, added: removed, removed: added };
+}
+/** Takes the last entry of one list back, and puts what it did on the other. */
+function stepBack(other, list) {
+  const last = list.pop();
+  if (!last || !writable) return;
+  const from = { row: fileRow(), column: view.column };
+  const inverse = perform(last.edit, last.columns);
+  go(placeOf(Math.min(last.edit.added?.rows[0] ?? last.from.row, Math.max(sheet.height - 1, 0))), Math.min(last.from.column, Math.max(sheet.width - 1, 0)));
+  other.push({ edit: inverse, from, columns: last.columns });
+  showUndo();
+  save();
+}
+function showUndo() {
+  $(".tbl-undo").hidden = !done.length && !undone.length;
+  $('[data-run="undo"]').disabled = !done.length;
+  $('[data-run="redo"]').disabled = !undone.length;
+}
+
+// One save at a time; changes made meanwhile go with the next one.
+let unsaved = false;
+let saves = 0;
+let answered = null;
+function save() {
+  const busy = unsaved || answered;
+  unsaved = true;
+  if (!busy) queueMicrotask(saveNow);
+}
+async function saveNow() {
+  while (unsaved) {
+    unsaved = false;
+    let problem;
+    try {
+      const data = fileOf(sheet.source.bytes);
+      problem = await new Promise((resolve) => { answered = resolve; post({ type: "save", id: ++saves, data }); });
+    } catch (error) { problem = error.message; }
+    answered = null;
+    if (problem === "changed") { unsaved = false; chrome.setStatus("Changed by another program"); return; }
+    if (problem) { chrome.setStatus(`Not saved. ${problem}`, { hold: true }); if (!unsaved) return; } else if (!unsaved) chrome.setStatus("Saved");
+  }
+}
+
+// The same menu as on a table in a Markdown document.
+const menu = $(".mdp-menu");
+viewport.addEventListener("contextmenu", (event) => {
+  const { r, c, n } = event.target.dataset;
+  if (!writable || (r ?? n) === undefined) return;
+  event.preventDefault();
+  endEdit();
+  const row = Number(r ?? n);
+  const inside = row >= Math.min(view.row, view.fromRow) && row <= Math.max(view.row, view.fromRow) && (n !== undefined || selectedColumns().includes(Number(c)));
+  if (!inside || !view.touched) go(row, Number(c ?? 0));
+  const many = selectedRows().length;
+  const items = [["Edit Cell", "Enter", () => startEdit()], null, ["Insert Row Above", "rowAbove"], ["Insert Row Below", "rowBelow"], null,
+    ["Cut", "ctrl+x", cut], ["Paste", "ctrl+v", () => post({ type: "paste" })], null, [many > 1 ? `Delete ${count(many)} Rows` : "Delete Row", "deleteRow"]];
+  menu.replaceChildren(...items.map((item) => {
+    if (!item) return document.createElement("hr");
+    const [title, key, act] = item;
+    const element = Object.assign(document.createElement("button"), { role: "menuitem" });
+    const binding = act ? key : chrome.keyOf(key);
+    element.append(title, Object.assign(document.createElement("kbd"), { textContent: binding.includes("+") ? keyLabel(act && navigator.platform.startsWith("Mac") ? binding.replace("ctrl", "cmd") : binding) : binding }));
+    element.addEventListener("mousedown", (press) => press.preventDefault());
+    element.addEventListener("click", () => { menu.hidden = true; if (act) act(); else chrome.run(key); });
+    return element;
+  }));
+  menu.hidden = false;
+  menu.style.left = `${Math.min(event.clientX, innerWidth - menu.offsetWidth - 8)}px`;
+  menu.style.top = `${Math.min(event.clientY, innerHeight - menu.offsetHeight - 8)}px`;
+});
+document.addEventListener("pointerdown", (event) => { if (!event.target.closest(".mdp-menu")) menu.hidden = true; }, true);
+document.addEventListener("keydown", () => { menu.hidden = true; }, true);
+window.addEventListener("blur", () => { menu.hidden = true; });
 
 // MARK: - A record as a tree (JSONL)
 
@@ -627,6 +925,8 @@ async function readBook({ data, name, opened }) {
 async function onMessage(message) {
   const { type } = message;
   if (type === "failed") { fail(new Error(message.message)); document.documentElement.dataset.ready = "true"; return; }
+  if (type === "saved") { answered?.(message.problem); return; }
+  if (type === "pasted") { paste(message.text); return; }
   if (type !== "init" && type !== "file") { onReader(message); return; }
   // Answers to what was asked of the file before are not coming.
   for (const { resolve } of asked.values()) resolve(null);
@@ -642,6 +942,13 @@ async function onMessage(message) {
   if (its !== opening) return;
   $(".tbl").hidden = false;
   $(".mdp-message").hidden = true;
+  endEdit(true);
+  done = [];
+  undone = [];
+  showUndo();
+  writable = Boolean(message.writable && book.fileOf);
+  fileOf = book.fileOf;
+  readOnly = message.opened && !/\.parquet$/i.test(message.name) ? "Files over 10 MB are read-only" : "Read-only";
   // The same sheet, place and order as before the change.
   const old = type === "file" ? sheets[current] && { name: sheets[current].name, view } : null;
   sheets = book.sheets;

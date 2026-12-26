@@ -7,7 +7,8 @@ const load = async (entry) => {
   const { outputFiles: [file] } = await build({ entryPoints: [entry], bundle: true, minify: true, format: "esm", write: false, platform: "browser" });
   return import(`data:text/javascript;base64,${Buffer.from(file.contents).toString("base64")}`);
 };
-const { parse, readCSV } = await load("webview/tables/csv.js");
+const { parse, readCSV, sheetOf } = await load("webview/tables/csv.js");
+const edit = await load("webview/tables/edit.js");
 const { readXLSX, columnName, columnIndex } = await load("webview/tables/xlsx.js");
 const { readJSONL } = await load("webview/tables/jsonl.js");
 const bytes = (text) => new TextEncoder().encode(text);
@@ -92,4 +93,54 @@ test("XLSX: what cannot be read says why", () => {
 test("column names", () => {
   assert.deepEqual([0, 25, 26, 701, 702].map(columnName), ["A", "Z", "AA", "ZZ", "AAA"]);
   for (const index of [0, 30, 800]) assert.equal(columnIndex(columnName(index)), index);
+});
+
+test("CSV edits: thousands of random ones give the rows they should, and undo gives back every byte", () => {
+  let seed = 7;
+  const random = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor((seed / 2147483648) * n); };
+  const values = ["", "a", "кава", 'say "hi"', "x,y", "two\nlines", " pad ", '"', "5"];
+  const cell = () => values[random(values.length)];
+  const quote = (value) => (random(3) === 0 || /[",\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value);
+  for (let round = 0; round < 300; round++) {
+    const eol = ["\n", "\r\n"][random(2)];
+    let model = Array.from({ length: random(6) }, () => Array.from({ length: 1 + random(4) }, cell)).filter((row) => row.length > 1 || row[0]);
+    const text = model.map((row) => row.map(quote).join(",") + eol + (random(4) ? "" : eol)).join("");
+    let data = bytes(random(2) ? text : text.trimEnd());
+    // Trimming can take a space of the last cell with it.
+    model = parse(new TextDecoder().decode(data), ",");
+    const first = data;
+    const undo = [];
+    for (let i = 0; i < 8; i++) {
+      const { source, height, width } = sheetOf(data, ",");
+      const kind = random(3);
+      const row = random(height + (kind === 1 ? 1 : 0));
+      let changes;
+      if (kind === 1) { const record = Array.from({ length: Math.max(width, 1) }, cell); changes = edit.insertRows(source, row, [record, record]); model.splice(row, 0, [...record], [...record]); } else if (!height) continue;
+      else if (kind === 0) { const column = random(width + 1); const value = cell(); changes = edit.setCells(source, [{ row, column, text: value }]); if (column < model[row].length || value) { while (model[row].length <= column) model[row].push(""); model[row][column] = value; } } else { const rows = [...new Set([row, random(height)])]; changes = edit.deleteRows(source, rows); model = model.filter((_, at) => !rows.includes(at)); }
+      const { bytes: next, inverse } = edit.splice(data, changes);
+      undo.push(inverse);
+      data = next;
+      assert.deepEqual(parse(new TextDecoder().decode(data), ","), model);
+      assert.equal(sheetOf(data, ",").height, model.length);
+    }
+    for (const inverse of undo.reverse()) data = edit.splice(data, inverse).bytes;
+    assert.deepEqual(data, first);
+  }
+});
+
+test("CSV edits: an open quote is closed, the encoding stays", () => {
+  const open = sheetOf(bytes('a\n"open'), ",");
+  assert.deepEqual(parse(new TextDecoder().decode(edit.splice(open.source.bytes, edit.insertRows(open.source, 2, [["new"]])).bytes), ","), [["a"], ["open"], ["new"]]);
+  const old = Uint8Array.from([0xea, 0xe0, 0xe2, 0xe0, 0x3b, 0x31, 10, 0xf7, 0x3b, 0x32]); // "кава;1", "ч;2"
+  const wide = Uint8Array.from([0xff, 0xfe, 0x61, 0, 0x2c, 0, 0x56, 4, 10, 0]);
+  const marked = Uint8Array.from([0xef, 0xbb, 0xbf, ...bytes("sep=;\na;b\n")]);
+  for (const file of [old, wide, marked]) { const book = readCSV(file, "x.csv"); assert.deepEqual(book.fileOf(book.sheets[0].source.bytes), file); }
+  assert.deepEqual(readCSV(old, "x.csv").fileOf(bytes("чай")), Uint8Array.from([0xf7, 0xe0, 0xe9]));
+  assert.throws(() => readCSV(old, "x.csv").fileOf(bytes("茶")), /has no “茶”/);
+});
+
+test("the order of a sorted table follows rows that come and go", () => {
+  const order = Uint32Array.from([3, 1, 2]); // Row 0 is the header.
+  assert.deepEqual([...edit.orderWith(order, 1, [2], [1])], [4, 2, 1, 3]);
+  assert.deepEqual([...edit.orderWithout(Uint32Array.from([4, 2, 1, 3]), [2])], [3, 1, 2]);
 });
