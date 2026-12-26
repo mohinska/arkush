@@ -21,10 +21,10 @@
 
 | | |
 | :--- | :--- |
-| <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>M</kbd> | Open a Markdown, CSV or JSONL file in Arkush, and go back to its text |
-| <kbd>Cmd</kbd>+<kbd>F</kbd> | Find |
-| <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>↓</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>↑</kbd> | Next and previous heading or page |
-| <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>/</kbd> | All the other shortcuts, with search |
+| <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>M</kbd> | Open a Markdown, CSV or JSONL file in Arkush, and go back to its text |
+| <kbd>⌘</kbd> <kbd>F</kbd> | Find |
+| <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>↓</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>↑</kbd> | Next and previous heading or page |
+| <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>/</kbd> | All the other shortcuts, with search |
 
 | File | What you get |
 | :--- | :--- |
@@ -46,7 +46,7 @@ Three modes: **Read**; **Edit**, the finished page you type on; and **Plain**, t
 </p>
 
 - Toolbar for headings, emphasis, lists, tasks, quotes, code, links and tables
-- <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> on a link shows its address, to change or remove
+- <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>K</kbd> on a link shows its address, to change or remove
 - Right-click a table cell to add, duplicate or delete rows and columns
 - Paste a picture, and it is saved to `<document>-pictures/` and linked
 - GitHub alerts and Obsidian callouts, footnotes, frontmatter, `==highlights==`, definition lists, wiki tables
@@ -55,7 +55,7 @@ Three modes: **Read**; **Edit**, the finished page you type on; and **Plain**, t
 
 ### PDF
 
-Select text and press <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>. The highlight goes into the file at once, as an ordinary PDF annotation that other programs show too. Undo and redo write to the file as well.
+Select text and press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>H</kbd>. The highlight goes into the file at once, as an ordinary PDF annotation that other programs show too. Undo and redo write to the file as well.
 
 <p align="center">
   <img src="docs/pdf.png" width="900" alt="A PDF with its contents and three highlights" />
@@ -72,10 +72,10 @@ Select text and press <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>. The highligh
   <img src="docs/table.png" width="900" alt="A workbook sorted by rating, with a selected range and its sum" />
 </p>
 
-- <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>S</kbd> or a click on a column sorts it: up, down, and back to the order of the file
-- Type into a CSV or TSV cell to change it; <kbd>Cmd</kbd>+<kbd>Enter</kbd> adds a row, and so does <kbd>Tab</kbd> after the last cell. The file is saved at once, with undo and redo, and everything you did not touch keeps its quotes, line ends and encoding
+- <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>S</kbd> or a click on a column sorts it: up, down, and back to the order of the file
+- Type into a CSV or TSV cell to change it; <kbd>⌘</kbd> <kbd>↩</kbd> adds a row, and so does <kbd>Tab</kbd> after the last cell. The file is saved at once, with undo and redo, and everything you did not touch keeps its quotes, line ends and encoding
 - Select a range to see its sum and average, and copy it into any spreadsheet
-- <kbd>Enter</kbd> or a double click on a JSONL record opens it as a tree, and the arrow keys walk it
+- <kbd>↩</kbd> or a double click on a JSONL record opens it as a tree, and the arrow keys walk it
 - A long table is divided into pages of 10,000 rows; sorting and find still cover the whole file
 - CSV, JSONL and Parquet files from 10 MB on are read in parts: a 2 GB CSV shows its first page in about two seconds
 - CSV finds its own delimiter, header and encoding, old Cyrillic files included
@@ -88,7 +88,7 @@ cd arkush
 npm run update
 ```
 
-This builds the extension and installs it into VS Code. PDF, XLSX and Parquet files open in Arkush by themselves. Markdown, CSV and JSONL open as text; press the Arkush button in the editor title or <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>M</kbd>. To always open them here, run **Arkush: Use as Default Editor for Markdown** or **Arkush: Use as Default Viewer for CSV, TSV and JSONL** from the Command Palette.
+This builds the extension and installs it into VS Code. PDF, XLSX and Parquet files open in Arkush by themselves. Markdown, CSV and JSONL open as text; press the Arkush button in the editor title or <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>M</kbd>. To always open them here, run **Arkush: Use as Default Editor for Markdown** or **Arkush: Use as Default Viewer for CSV, TSV and JSONL** from the Command Palette.
 
 ### Keep it up to date
 
@@ -106,58 +106,58 @@ From then on every commit, pull or merge in this folder builds the new version, 
 
 ## Shortcuts
 
-Press <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>/</kbd> for the full list: type to search it, press Enter to run a command. On Windows and Linux, read <kbd>Ctrl</kbd> for <kbd>Cmd</kbd> and <kbd>Alt</kbd> for <kbd>Option</kbd>.
+Press <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>/</kbd> for the full list: type to search it, press Enter to run a command. <kbd>⌘</kbd> is Command, <kbd>⌥</kbd> Option, <kbd>⇧</kbd> Shift, <kbd>↩</kbd> Enter and <kbd>⌫</kbd> Backspace. On Windows and Linux, use <kbd>Ctrl</kbd> for <kbd>⌘</kbd> and <kbd>Alt</kbd> for <kbd>⌥</kbd>.
 
 Everywhere:
 
 | | |
 | :--- | :--- |
-| Find, next, previous | <kbd>Cmd</kbd>+<kbd>F</kbd>, <kbd>Cmd</kbd>+<kbd>G</kbd>, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> |
-| Text size or zoom | <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>=</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>-</kbd>, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>0</kbd> |
-| Light or dark | <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>]</kbd> |
+| Find, next, previous | <kbd>⌘</kbd> <kbd>F</kbd>, <kbd>⌘</kbd> <kbd>G</kbd>, <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>G</kbd> |
+| Text size or zoom | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>=</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>-</kbd>, <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>0</kbd> |
+| Light or dark | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>]</kbd> |
 
 PDF:
 
 | | |
 | :--- | :--- |
-| Highlight, or turn the highlighter on | <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> |
-| Color, and recolor a selected highlight | <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>1</kbd> to <kbd>5</kbd> |
-| Undo, redo, delete a highlight | <kbd>Cmd</kbd>+<kbd>Z</kbd>, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>, <kbd>Delete</kbd> |
-| Next, previous page, go to page | <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>↓</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>↑</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>G</kbd> |
-| Contents, page colors | <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>O</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>D</kbd> |
+| Highlight, or turn the highlighter on | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>H</kbd> |
+| Color, and recolor a selected highlight | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>1</kbd> to <kbd>5</kbd> |
+| Undo, redo, delete a highlight | <kbd>⌘</kbd> <kbd>Z</kbd>, <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>Z</kbd>, <kbd>Delete</kbd> |
+| Next, previous page, go to page | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>↓</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>↑</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>G</kbd> |
+| Contents, page colors | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>O</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>D</kbd> |
 
 Tables:
 
 | | |
 | :--- | :--- |
-| Move, to the edge, select a range | arrows, <kbd>Cmd</kbd> + arrows, <kbd>Shift</kbd> + arrows |
-| Sort by this column, first row as header | <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>S</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>R</kbd> |
-| Edit a cell of a CSV; finish, give up | <kbd>Enter</kbd> or any letter; <kbd>Enter</kbd> or <kbd>Tab</kbd>, <kbd>Esc</kbd> |
-| New row below, above, delete rows | <kbd>Cmd</kbd>+<kbd>Enter</kbd>, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd>, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Backspace</kbd> |
-| Clear, cut, paste cells | <kbd>Delete</kbd>, <kbd>Cmd</kbd>+<kbd>X</kbd>, <kbd>Cmd</kbd>+<kbd>V</kbd> |
-| Undo, redo | <kbd>Cmd</kbd>+<kbd>Z</kbd>, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> |
-| Whole cell, fit the columns | <kbd>Space</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>W</kbd> |
-| JSONL record as a tree | <kbd>Enter</kbd> |
+| Move, to the edge, select a range | arrows, <kbd>⌘</kbd> + arrows, <kbd>⇧</kbd> + arrows |
+| Sort by this column, first row as header | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>S</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>R</kbd> |
+| Edit a cell of a CSV; finish, give up | <kbd>↩</kbd> or any letter; <kbd>↩</kbd> or <kbd>Tab</kbd>, <kbd>Esc</kbd> |
+| New row below, above, delete rows | <kbd>⌘</kbd> <kbd>↩</kbd>, <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>↩</kbd>, <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌫</kbd> |
+| Clear, cut, paste cells | <kbd>Delete</kbd>, <kbd>⌘</kbd> <kbd>X</kbd>, <kbd>⌘</kbd> <kbd>V</kbd> |
+| Undo, redo | <kbd>⌘</kbd> <kbd>Z</kbd>, <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>Z</kbd> |
+| Whole cell, fit the columns | <kbd>Space</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>W</kbd> |
+| JSONL record as a tree | <kbd>↩</kbd> |
 | In a record: open, close, back to the table | <kbd>→</kbd>, <kbd>←</kbd>, <kbd>Esc</kbd> |
-| Next, previous page, go to page | <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>↓</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>↑</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>G</kbd> |
-| Next, previous sheet | <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>→</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>←</kbd> |
+| Next, previous page, go to page | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>↓</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>↑</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>G</kbd> |
+| Next, previous sheet | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>→</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>←</kbd> |
 
 Markdown:
 
 | | |
 | :--- | :--- |
-| Read or Edit, Edit or Plain | <kbd>Cmd</kbd>+<kbd>E</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>E</kbd> |
-| To the text editor and back | <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>M</kbd> |
-| Next and previous heading | <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>↓</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>↑</kbd> |
-| Outline, full width | <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>O</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>W</kbd> |
-| Bold, italic, strikethrough, highlight | <kbd>Cmd</kbd>+<kbd>B</kbd>, <kbd>Cmd</kbd>+<kbd>I</kbd>, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> |
-| Inline code, link | <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> |
-| Heading 1 to 6, body text | <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>1</kbd> to <kbd>6</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>0</kbd> |
-| Numbered, bulleted, task list | <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>7</kbd>, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>8</kbd>, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>9</kbd> |
-| Check a task | <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>X</kbd> |
-| Quote, code block, table | <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>.</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>C</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>T</kbd> |
-| In a table: row below, above, delete | <kbd>Cmd</kbd>+<kbd>Enter</kbd>, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd>, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Backspace</kbd> |
-| In a table: column after, before, delete | <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>→</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>←</kbd>, <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>Backspace</kbd> |
+| Read or Edit, Edit or Plain | <kbd>⌘</kbd> <kbd>E</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>E</kbd> |
+| To the text editor and back | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>M</kbd> |
+| Next and previous heading | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>↓</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>↑</kbd> |
+| Outline, full width | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>O</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>W</kbd> |
+| Bold, italic, strikethrough, highlight | <kbd>⌘</kbd> <kbd>B</kbd>, <kbd>⌘</kbd> <kbd>I</kbd>, <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>X</kbd>, <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>H</kbd> |
+| Inline code, link | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>C</kbd>, <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>K</kbd> |
+| Heading 1 to 6, body text | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>1</kbd> to <kbd>6</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>0</kbd> |
+| Numbered, bulleted, task list | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>7</kbd>, <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>8</kbd>, <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>9</kbd> |
+| Check a task | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>X</kbd> |
+| Quote, code block, table | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>.</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>C</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>T</kbd> |
+| In a table: row below, above, delete | <kbd>⌘</kbd> <kbd>↩</kbd>, <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>↩</kbd>, <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌫</kbd> |
+| In a table: column after, before, delete | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>→</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>←</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>⌫</kbd> |
 
 Change any of them in VS Code's Keyboard Shortcuts: search for "Arkush".
 
