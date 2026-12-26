@@ -716,19 +716,19 @@
         "command": "arkush.nextPage",
         "key": "ctrl+alt+down",
         "mac": "cmd+alt+down",
-        "when": "activeCustomEditorId == 'arkush.pdf'"
+        "when": "activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.previousPage",
         "key": "ctrl+alt+up",
         "mac": "cmd+alt+up",
-        "when": "activeCustomEditorId == 'arkush.pdf'"
+        "when": "activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.goToPage",
         "key": "ctrl+alt+g",
         "mac": "cmd+alt+g",
-        "when": "activeCustomEditorId == 'arkush.pdf'"
+        "when": "activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.togglePageColors",
@@ -996,15 +996,15 @@
         },
         {
           "command": "arkush.nextPage",
-          "when": "activeCustomEditorId == 'arkush.pdf'"
+          "when": "activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.previousPage",
-          "when": "activeCustomEditorId == 'arkush.pdf'"
+          "when": "activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.goToPage",
-          "when": "activeCustomEditorId == 'arkush.pdf'"
+          "when": "activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
         },
         {
           "command": "arkush.togglePageColors",
@@ -1100,6 +1100,13 @@
           ],
           "default": "original",
           "description": "Show PDF pages in their own colors or in those of the theme."
+        },
+        "arkush.rowsPerPage": {
+          "type": "integer",
+          "default": 10000,
+          "minimum": 100,
+          "maximum": 1000000,
+          "description": "Rows on one page of a table. A longer table is divided into pages."
         }
       }
     }

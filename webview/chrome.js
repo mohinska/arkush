@@ -16,11 +16,11 @@ window.addEventListener("error", (event) => post({ type: "error", message: Strin
 window.addEventListener("unhandledrejection", (event) => post({ type: "error", message: String(event.reason?.stack ?? event.reason) }));
 
 /**
- * `outline`: the title of the outline button, or none. `tools`: buttons in the middle.
+ * `outline`: the title of the outline button, or none. `tools`: buttons in the middle, `side`: before Find.
  * `options`: rows of the reading options. `main`: the document. `groups`: the shortcut list.
  * `commands`: by their name in package.json. `find(query, step)`, `closeFind()`, `focus()`.
  */
-export function createChrome({ outline, tools, options = "", main, groups, commands, find, closeFind, focus, onSettings, onMessage }) {
+export function createChrome({ outline, tools, side = "", options = "", main, groups, commands, find, closeFind, focus, onSettings, onMessage }) {
   let settings = {};
   let keys = [];
 
@@ -29,7 +29,7 @@ export function createChrome({ outline, tools, options = "", main, groups, comma
   <div class="mdp-group">${outline ? button("toggleOutline", "outline", outline) : ""}<span class="mdp-status" role="status"></span></div>
   <div class="mdp-group mdp-tools" role="toolbar">${tools}</div>
   <div class="mdp-group">
-    ${button("find", "search", "Find")}
+    ${side}${button("find", "search", "Find")}
     <button class="mdp-button mdp-aa" data-run="options" title="Reading options" aria-expanded="false">Aa</button>
   </div>
   <div class="mdp-panel" hidden>

@@ -91,27 +91,36 @@ export function indexRows(bytes, delimiter) {
   return { starts, widest };
 }
 
-const cellOf = (text = "") => (isNumber(text) ? { text, value: toNumber(text), right: true } : { text, value: text });
+export const cellOf = (text = "") => (isNumber(text) ? { text, value: toNumber(text), right: true } : { text, value: text });
+
+/** From the start of a file: its delimiter, and how many bytes come before the first row. */
+export function lookAt(head, name) {
+  // Excel writes the delimiter in a first line of its own.
+  const told = /^sep=([ -~\t])\r?\n/i.exec(head);
+  const skip = told ? told[0].length : 0;
+  return { skip, delimiter: told?.[1] ?? (/\.(tsv|tab)$/i.test(name) ? "\t" : delimiterOf(head.slice(skip))) };
+}
+export const delimiterNote = (delimiter, name) => ({ "\t": /\.csv$/i.test(name) ? "tab separated" : "", ";": "semicolons", "|": "bars" })[delimiter] ?? "";
+
+/** The cells of parsed rows, for a scan. */
+export const cellsOf = (list, from) => (row, column) => cellOf(list[row - from]?.[column]);
+/** Whether a piece of a file can have the text in it. Quotes are doubled there, so a query with one is looked for in every cell. */
+export const canHave = (query) => (query && !query.includes('"') ? (text) => text.toLowerCase().includes(query) : null);
 
 export function readCSV(file, name) {
   let { bytes, encoding } = toUTF8(file);
-  let head = new TextDecoder().decode(bytes.subarray(0, 40_000));
-  // Excel writes the delimiter in a first line of its own.
-  const told = /^sep=(.)\r?\n/i.exec(head);
-  if (told) { bytes = bytes.subarray(told[0].length); head = head.slice(told[0].length); }
-  const delimiter = told?.[1] ?? (/\.(tsv|tab)$/i.test(name) ? "\t" : delimiterOf(head));
+  const { skip, delimiter } = lookAt(new TextDecoder().decode(bytes.subarray(0, 40_000)), name);
+  bytes = bytes.subarray(skip);
   const { starts, widest } = indexRows(bytes, delimiter);
   const rows = records(bytes, starts, (text) => parse(text, delimiter));
   const first = Array.from({ length: Math.min(rows.length, 50) }, (_, row) => rows.get(row));
   return {
-    note: [encoding === "UTF-8" ? "" : encoding, { ",": "", "\t": /\.csv$/i.test(name) ? "tab separated" : "", ";": "semicolons", "|": "bars" }[delimiter]].filter(Boolean).join(", "),
+    note: [encoding === "UTF-8" ? "" : encoding, delimiterNote(delimiter, name)].filter(Boolean).join(", "),
     sheets: [{
       name: "", width: widest, height: rows.length, header: hasHeader(first),
       cell: (row, column) => cellOf(rows.get(row)[column]),
       * scan({ query }) {
-        // Quotes are doubled in the file, so a query with one is looked for in every cell.
-        const worth = query && !query.includes('"') ? (text) => text.toLowerCase().includes(query) : null;
-        for (const { from, list, to } of rows.pieces(worth)) yield { from, to, cell: list && ((row, column) => cellOf(list[row - from]?.[column])) };
+        for (const { from, list, to } of rows.pieces(canHave(query))) yield { from, to, cell: list && cellsOf(list, from) };
       },
     }],
   };

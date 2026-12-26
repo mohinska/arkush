@@ -5,6 +5,7 @@ import http from "node:http";
 import { extname, join } from "node:path";
 import { afterEach } from "node:test";
 import { fileURLToPath } from "node:url";
+import { Worker } from "node:worker_threads";
 import puppeteer from "puppeteer-core";
 
 export const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -34,6 +35,7 @@ const bridge = `<script>
 window.posted = []; window.saves = []; window.ArkushAssets = "/dist/pdfjs/";
 window.acquireVsCodeApi = () => ({ getState: () => null, setState() {}, postMessage(message) {
   posted.push(message);
+  if (message.type === "ask") window.arkushAsk(message);
   if (message.type !== "save") return;
   saves.push(message.data.slice());
   setTimeout(() => window.postMessage({ type: "saved", id: message.id, problem: window.saveProblem ?? "" }, "*"), 10);
@@ -43,8 +45,12 @@ window.acquireVsCodeApi = () => ({ getState: () => null, setState() {}, postMess
 const policy = (kind) => ["default-src 'none'", `script-src 'self' 'unsafe-inline'${kind === "markdown" ? "" : " 'wasm-unsafe-eval'"}`, "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data: blob:", "img-src 'self' https: data: blob:", "base-uri 'self'", ...(kind === "pdf" ? ["worker-src blob:", "connect-src 'self' blob:"] : [])].join("; ");
 
-/** `kind`: markdown, pdf or table. `data`: the text of a Markdown document, or the bytes of a file. */
-export async function open(kind, data, { name = "file", settings = {}, dark = false, width = 1100, height = 900 } = {}) {
+// Bytes and numbers from the worker, on their way into the page.
+const pack = (value) => (ArrayBuffer.isView(value) ? { $: value.constructor.name, bytes: Buffer.from(value.buffer, value.byteOffset, value.byteLength).toString("base64") } : Array.isArray(value) ? value.map(pack) : value);
+const unpack = `window.unpack = (value) => (Array.isArray(value) ? value.map(unpack) : value?.$ ? new window[value.$](Uint8Array.from(atob(value.bytes), (char) => char.charCodeAt(0)).buffer) : value);`;
+
+/** `kind`: markdown, pdf or table. `data`: the text of a Markdown document, or the bytes of a file; with `parts`, the path of a file to read in parts. */
+export async function open(kind, data, { name = "file", settings = {}, dark = false, parts = false, width = 1100, height = 900 } = {}) {
   const server = http.createServer((request, response) => {
     const path = decodeURIComponent(new URL(request.url, "http://x").pathname);
     const file = join(root, path);
@@ -58,7 +64,8 @@ export async function open(kind, data, { name = "file", settings = {}, dark = fa
   });
   await new Promise((resolve) => server.listen(0, resolve));
   let browser;
-  const close = async () => { opened.delete(close); await browser?.close(); server.closeAllConnections(); server.close(); };
+  let reader;
+  const close = async () => { opened.delete(close); await reader?.terminate(); await browser?.close(); server.closeAllConnections(); server.close(); };
   opened.add(close);
   browser = await puppeteer.launch({ executablePath: chrome, args: ["--no-sandbox"], defaultViewport: { width, height } });
   const page = await browser.newPage();
@@ -71,7 +78,19 @@ export async function open(kind, data, { name = "file", settings = {}, dark = fa
     if (message.bytes) message.data = Uint8Array.from(atob(message.bytes), (char) => char.charCodeAt(0));
     window.postMessage(message, "*");
   }, { type, name, writable: true, settings: { ...defaults, ...settings }, shortcuts, ...(kind === "markdown" ? { text: content } : { bytes: Buffer.from(content).toString("base64") }) });
-  await send("init", data);
+  if (parts) {
+    await page.evaluate(unpack);
+    await page.exposeFunction("arkushAsk", ({ id, method, args }) => reader.postMessage({ id, method, args }));
+    const pass = (message) => page.evaluate((packed) => window.postMessage({ ...packed, result: unpack(packed.result) }, "*"), { ...message, result: pack(message.result) }).catch(() => {});
+    await new Promise((resolve, reject) => {
+      reader = new Worker(join(root, "dist/reader.js"), { workerData: { path: data, name } });
+      reader.on("error", reject);
+      reader.on("message", (message) => {
+        if (message.type !== "opened") { pass(message); if (message.type === "failed" || message.type === "whole") resolve(); return; }
+        page.evaluate((content) => window.postMessage(content, "*"), { type: "init", name, opened: message, settings: { ...defaults, ...settings }, shortcuts }).then(resolve);
+      });
+    });
+  } else await send("init", data);
   await page.waitForSelector("html[data-ready]", { timeout: 10000 });
   await wait(700);
   return {

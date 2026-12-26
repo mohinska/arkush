@@ -84,6 +84,9 @@ body { font: 13px/1.4 var(--chrome-font); }
 .tbl-cell output { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text; }
 .tbl-expanded .tbl-cell output { max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tbl-foot { display: flex; flex: none; align-items: center; gap: 16px; min-height: 30px; padding: 0 12px; border-top: 1px solid var(--rule); color: var(--secondary); font-size: 12px; white-space: nowrap; }
+.tbl-pager { display: inline-flex; align-items: center; gap: 2px; }
+.tbl-pager[hidden] { display: none; }
+.tbl-pager .mdp-page input { width: 48px; }
 .tbl-tabs { display: flex; flex: 1; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .tbl-tabs button { flex: none; height: 24px; padding: 0 12px; border: 0; border-radius: 12px; color: var(--secondary); background: transparent; font: 12px var(--chrome-font); cursor: pointer; }
 .tbl-tabs button:hover { color: var(--text); background: var(--hover); }

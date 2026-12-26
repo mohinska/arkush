@@ -8,6 +8,7 @@
 - [x] **XLSX.** Sheets as tabs, in the same table as CSV. Read-only at first.
 - [x] **Parquet.** In the same table. Read-only.
 - [x] **JSONL.** One record per row, with a record opening as a tree. Must stay fast on large files.
+- [x] **Large tables.** Read in parts and divided into pages.
 
 Every viewer has all of its actions on the keyboard, like the Markdown editor.
 

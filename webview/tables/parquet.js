@@ -21,8 +21,8 @@ const cellOf = (value) => ({
   right: typeof value === "number" || typeof value === "bigint", center: typeof value === "boolean", missing: value === null || value === undefined,
 });
 
-// Unpacked cells that are kept, about: ten columns of ten million rows.
-const MOST_CELLS = 100_000_000;
+// Unpacked cells that are kept, about: ten columns of two million rows.
+const MOST_CELLS = 20_000_000;
 
 /** Rows of one value to a list of values: numbers and dates without empty ones become plain numbers. */
 function compact(rows) {
@@ -43,9 +43,8 @@ function compact(rows) {
   return { length, at: (row) => values[row] };
 }
 
-export async function readParquet(bytes) {
-  const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-  const file = { byteLength: buffer.byteLength, slice: (start, end) => buffer.slice(start, end) };
+/** `file`: `{ byteLength, slice(start, end) }`, whose slices may come later, from a file that is not loaded. */
+export async function readParquet(file) {
   let metadata;
   try { metadata = await parquetMetadataAsync(file); } catch (error) { throw new Error(`This Parquet file could not be read: ${error.message}`); }
   const columns = parquetSchema(metadata).children.map(({ element }) => element);

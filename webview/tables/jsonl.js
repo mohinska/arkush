@@ -12,12 +12,13 @@ export function cellOf(value) {
 
 const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
-function parseLine(line) {
+export function parseLine(line) {
   try { return { value: JSON.parse(line) }; } catch (error) { return { broken: line, problem: error.message }; }
 }
+export const isEmptyLine = (line) => !line.trim();
 
-export function readJSONL(file) {
-  const { bytes, encoding } = toUTF8(file);
+/** Where every line with something in it starts. */
+export function indexLines(bytes) {
   const starts = new Offsets();
   for (let at = 0; at < bytes.length;) {
     let end = bytes.indexOf(10, at);
@@ -27,52 +28,77 @@ export function readJSONL(file) {
     if (first < end) starts.push(at);
     at = end + 1;
   }
-  const lines = records(bytes, starts, (text) => text.split("\n").filter((line) => line.trim()).map(parseLine));
+  return starts;
+}
 
-  // The keys of the first records and of some all through the file, in the order they appear.
-  const keys = new Map();
+/**
+ * The columns: the keys of the records looked at, in the order they appear. Lines that are
+ * not records, or not JSON, need one of their own, number `value`. `settle` puts it first;
+ * what shows up later goes to the end, so that the columns on screen stay where they are.
+ */
+export function createColumns() {
+  const titles = [];
+  const known = new Set();
+  let plain = false;
+  const columns = {
+    titles, known, value: -1,
+    look({ value, broken }) {
+      if (isRecord(value)) { for (const key of Object.keys(value)) if (!known.has(key) && known.size < 500) { known.add(key); titles.push(key); } } else if (broken === undefined) plain = true;
+      if (plain && columns.settled && columns.value < 0) columns.value = titles.push("value") - 1;
+    },
+    settle() {
+      columns.settled = true;
+      if (plain || !titles.length) { titles.unshift("value"); columns.value = 0; }
+    },
+  };
+  return columns;
+}
+
+export function cellIn({ titles, value: own }, { value, broken, problem }, column) {
+  if (broken !== undefined) return column === Math.max(own, 0) ? { text: broken, value: broken, broken: problem } : NONE;
+  if (!isRecord(value)) return column === own ? cellOf(value) : NONE;
+  if (column === own) return NONE;
+  const key = titles[column];
+  return Object.hasOwn(value, key) ? cellOf(value[key]) : NONE;
+}
+
+/** Text of the values whose keys have no column, so that find reaches them too. */
+function othersIn({ known }, { value }) {
+  if (!isRecord(value)) return "";
+  let text = "";
+  for (const key of Object.keys(value)) if (!known.has(key)) text += `${cellOf(value[key]).text}\n`;
+  return text;
+}
+
+/** Whether a piece of a file can have the text in it. Python writes other alphabets as \u0456, so those are looked for in the values. */
+export function canHave(query) {
+  if (!query) return null;
+  const simple = /^[ -~]*$/.test(query) && !/["\\/]/.test(query);
+  return (text) => text.toLowerCase().includes(query) || (!simple && text.includes("\\"));
+}
+/** The cells of parsed lines, for a scan. */
+export const cellsOf = (columns, list, from) => ({ cell: (row, column) => cellIn(columns, list[row - from], column), others: (row) => othersIn(columns, list[row - from]) });
+export const parseLines = (text) => text.split("\n").filter((line) => !isEmptyLine(line)).map(parseLine);
+
+export function readJSONL(file) {
+  const { bytes, encoding } = toUTF8(file);
+  const lines = records(bytes, indexLines(bytes), parseLines);
+  // The keys of the first records and of some all through the file.
+  const columns = createColumns();
   const step = Math.max(Math.floor(lines.length / 1000), 1);
-  let plain = 0;
-  const look = (row) => {
-    const { value, broken } = lines.get(row);
-    if (isRecord(value)) for (const key of Object.keys(value)) { if (!keys.has(key) && keys.size < 500) keys.set(key, keys.size); } else if (broken === undefined) plain++;
-  };
-  for (let row = 0; row < Math.min(lines.length, 1000); row++) look(row);
-  for (let row = 1000; row < lines.length; row += step) look(row);
-  const titles = [...keys.keys()];
-  // Lines that are not records, or not JSON, need a column of their own.
-  const single = plain > 0 || !titles.length;
-  if (single) titles.unshift("value");
-  const shift = single ? 1 : 0;
-
-  const cellIn = ({ value, broken, problem }, column) => {
-    if (broken !== undefined) return column === 0 ? { text: broken, value: broken, broken: problem } : NONE;
-    if (!isRecord(value)) return column === 0 ? cellOf(value) : NONE;
-    if (column < shift) return NONE;
-    const key = titles[column];
-    return Object.hasOwn(value, key) ? cellOf(value[key]) : NONE;
-  };
-  /** Text of the values whose keys have no column, so that find reaches them too. */
-  const others = ({ value }) => {
-    if (!isRecord(value)) return "";
-    let text = "";
-    for (const key of Object.keys(value)) if (!keys.has(key)) text += `${cellOf(value[key]).text}\n`;
-    return text;
-  };
+  for (let row = 0; row < Math.min(lines.length, 1000); row++) columns.look(lines.get(row));
+  for (let row = 1000; row < lines.length; row += step) columns.look(lines.get(row));
+  columns.settle();
+  const { titles } = columns;
 
   return {
     note: encoding === "UTF-8" ? "" : encoding,
     sheets: [{
       name: "", width: lines.length ? titles.length : 0, height: lines.length, titles, base: 1,
-      cell: (row, column) => cellIn(lines.get(row), column),
+      cell: (row, column) => cellIn(columns, lines.get(row), column),
       record: (row) => lines.get(row),
       * scan({ query }) {
-        // Python writes other alphabets as \u0456, so those are looked for in the values.
-        const simple = query && /^[ -~]*$/.test(query) && !/["\\/]/.test(query);
-        const worth = query ? (text) => text.toLowerCase().includes(query) || (!simple && text.includes("\\")) : null;
-        for (const { from, list, to } of lines.pieces(worth)) {
-          yield { from, to, cell: list && ((row, column) => cellIn(list[row - from], column)), others: list && ((row) => others(list[row - from])) };
-        }
+        for (const { from, list, to } of lines.pieces(canHave(query))) yield list ? { from, to, ...cellsOf(columns, list, from) } : { from, to, cell: null };
       },
     }],
   };

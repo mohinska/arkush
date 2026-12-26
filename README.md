@@ -6,7 +6,7 @@
 
 <p align="center">
   Documents in VS Code as calm, finished pages.<br>
-  Markdown first; PDF, CSV, XLSX and JSONL are on the way.
+  Markdown, PDF, CSV, XLSX, Parquet and JSONL.
 </p>
 
 <p align="center">
@@ -66,8 +66,9 @@ Select text and press `Cmd+Shift+H`. The highlight goes into the file at once, a
 
 - Click a column to sort it: up, down, and back to the order of the file
 - Select a range to see its sum and average, and copy it into any spreadsheet
-- `Enter` on a JSONL record opens it as a tree, and the arrow keys walk it
-- Ten million rows open in seconds: only what is on screen is read out of the file
+- `Enter` or a double click on a JSONL record opens it as a tree, and the arrow keys walk it
+- A long table is divided into pages of 10,000 rows; sorting and find still cover the whole file
+- CSV, JSONL and Parquet files from 10 MB on are read in parts: a 2 GB CSV shows its first page in about two seconds
 - CSV finds its own delimiter, header and encoding, old Cyrillic files included
 
 ## Install
@@ -124,6 +125,7 @@ Tables:
 | Sort by this column, first row as header | `Cmd+Option+S`, `Cmd+Option+R` |
 | Whole cell or record, fit the columns | `Enter`, `Cmd+Option+W` |
 | In a record: open, close, back to the table | `→`, `←`, `Esc` |
+| Next, previous page, go to page | `Cmd+Option+↓`, `Cmd+Option+↑`, `Cmd+Option+G` |
 | Next, previous sheet | `Cmd+Option+→`, `Cmd+Option+←` |
 
 Markdown:
@@ -153,6 +155,7 @@ Change any of them in VS Code's Keyboard Shortcuts: search for "Arkush".
 | `arkush.theme` | `auto` | `light`, `dark`, or like VS Code |
 | `arkush.zoom` | `100` | Text size, in percent |
 | `arkush.pdfPageColors` | `original` | PDF pages in their own colors, or `theme` |
+| `arkush.rowsPerPage` | `10000` | Rows on one page of a table |
 | `arkush.fullWidth` | `false` | Use the whole width instead of a column |
 | `arkush.showOutline` | `true` | Show the outline |
 | `arkush.textAlignment` | `automatic` | Alignment of prose in Read Mode |
@@ -187,7 +190,7 @@ npm run sync -- ../markdown-preview
 
 ## Limits
 
-- A file is read into memory whole, so its size has to fit there. XLSX is unpacked in full and is the slowest to open.
+- XLSX has no parts to read, so it is unpacked in full, up to 1 GB. The same goes for a CSV or JSONL that is not in UTF-8.
 - XLSX formulas show their last saved result. Charts, pictures and comments are not shown, and neither are old `.xls` files.
 - Highlights are the only thing Arkush changes in a PDF. Form fields can be read, not filled in.
 - Read Mode parses with markdown-it instead of the app's swift-markdown, so rare edge cases can look different.

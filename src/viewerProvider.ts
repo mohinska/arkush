@@ -1,16 +1,25 @@
 import { createHash, randomBytes } from "node:crypto";
+import { stat } from "node:fs/promises";
+import { Worker } from "node:worker_threads";
 import * as vscode from "vscode";
 import { clearActive, openExternal, PDF, saveSetting, setActive, settings, shortcuts } from "./shared";
 
 type FromPage =
   | { type: "ready" }
   | { type: "save"; id: number; data: Uint8Array }
+  | { type: "ask"; id: number; method: string; args: unknown }
   | { type: "copy"; text: string }
   | { type: "openLink"; href: string }
   | { type: "setting"; key: string; value: unknown }
   | { type: "error"; message: string };
 
 const fingerprint = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
+
+// Tables from this size on are never loaded whole: a worker reads the parts that are looked at.
+const LARGE = 10_000_000;
+const IN_PARTS = /\.(csv|tsv|tab|jsonl|ndjson|parquet)$/i;
+// What a page can be given at once. An XLSX is one packed file and has no parts.
+const MOST = 1_000_000_000;
 
 /** Tabs that show a file from its bytes: PDF, and the tables. Only PDF pages save. */
 export class ViewerProvider implements vscode.CustomReadonlyEditorProvider {
@@ -33,23 +42,50 @@ export class ViewerProvider implements vscode.CustomReadonlyEditorProvider {
     let known = "";
     let ready = false;
     let saving = Promise.resolve();
+    const name = uri.path.split("/").pop()!;
+    let reader: Worker | undefined;
+    const closeReader = () => { reader?.removeAllListeners(); reader?.on("error", () => {}); reader?.terminate(); reader = undefined; };
+    const show = (type: "init" | "file", content: object) => webview.postMessage({
+      type, name, settings: settings(), shortcuts: shortcuts(this.context, this.viewType),
+      writable: this.viewType === PDF && vscode.workspace.fs.isWritableFileSystem(uri.scheme) !== false, ...content,
+    });
+    const problemOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+    /** Opens a large file in parts. False when it has to be loaded whole: it is not in UTF-8. */
+    const sendParts = (type: "init" | "file") => new Promise<boolean>((resolve) => {
+      closeReader();
+      const its = reader = new Worker(this.context.asAbsolutePath("dist/reader.js"), { workerData: { path: uri.fsPath, name } });
+      const failed = (message: string) => { webview.postMessage({ type: "failed", message }); closeReader(); resolve(true); };
+      its.on("message", (message) => {
+        if (message.type === "opened") { show(type, { opened: message }); resolve(true); } else if (message.type === "whole") { closeReader(); resolve(false); } else if (message.type === "failed") failed(message.message);
+        else webview.postMessage(message);
+      });
+      its.on("error", (error) => failed(problemOf(error)));
+    });
     const send = async (type: "init" | "file") => {
       let data: Uint8Array;
       try {
+        if (this.viewType !== PDF && uri.scheme === "file") {
+          const { size, mtimeMs } = await stat(uri.fsPath);
+          if (size >= LARGE && IN_PARTS.test(name)) {
+            const mark = `${size} ${mtimeMs}`;
+            if (type === "file" && mark === known) return;
+            known = mark;
+            if (await sendParts(type)) return;
+          }
+          if (size > MOST) throw new Error(`This file is ${(size / 1e9).toFixed(1)} GB, and Arkush can open ${IN_PARTS.test(name) ? "a table that is not in UTF-8" : "an XLSX file"} only up to 1 GB.`);
+        }
         // A plain copy: VS Code passes a Node Buffer to a page as JSON, not as bytes.
         data = new Uint8Array(await vscode.workspace.fs.readFile(uri));
       } catch (error) {
         // A program that writes a file anew removes it for a moment.
-        if (type === "init") webview.postMessage({ type: "failed", message: error instanceof Error ? error.message : String(error) });
+        if (type === "init") webview.postMessage({ type: "failed", message: problemOf(error) });
         return;
       }
+      closeReader();
       const mark = fingerprint(data);
       if (type === "file" && mark === known) return;
       known = mark;
-      await webview.postMessage({
-        type, data, name: uri.path.split("/").pop(), settings: settings(), shortcuts: shortcuts(this.context, this.viewType),
-        writable: this.viewType === PDF && vscode.workspace.fs.isWritableFileSystem(uri.scheme) !== false,
-      });
+      await show(type, { data });
     };
     const write = async (data: Uint8Array) => {
       if (fingerprint(await vscode.workspace.fs.readFile(uri)) !== known) return "changed";
@@ -98,6 +134,9 @@ export class ViewerProvider implements vscode.CustomReadonlyEditorProvider {
               } else if (problem) vscode.window.showErrorMessage(`Arkush could not save the PDF: ${problem}`);
             });
             break;
+          case "ask":
+            reader?.postMessage({ id: message.id, method: message.method, args: message.args });
+            break;
           case "copy":
             await vscode.env.clipboard.writeText(message.text);
             break;
@@ -115,6 +154,7 @@ export class ViewerProvider implements vscode.CustomReadonlyEditorProvider {
     ];
     panel.onDidDispose(() => {
       clearTimeout(timer);
+      closeReader();
       clearActive(panel);
       disposables.forEach((entry) => entry.dispose());
     });

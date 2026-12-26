@@ -22,6 +22,7 @@ for (const name of ["markdown-it", "markdown-it-deflist", "hyparquet", "hyparque
 const page = { ...shared, outdir: "dist", platform: "browser", format: "esm", target: "es2022", loader: { ".json": "json", ".svg": "dataurl", ".gif": "dataurl" } };
 const builds = await Promise.all([
   context({ ...shared, entryPoints: ["src/extension.ts"], outfile: "dist/extension.js", platform: "node", format: "cjs", external: ["vscode"], target: "node20" }),
+  context({ ...shared, entryPoints: ["src/reader.js"], outfile: "dist/reader.js", platform: "node", format: "cjs", target: "node20" }),
   context({ ...shared, entryPoints: ["webview/main.js"], outfile: "dist/webview.js", platform: "browser", format: "iife", target: "es2022", loader: { ".json": "json" } }),
   context({ ...page, entryPoints: ["webview/pdf.js"] }),
   context({ ...page, entryPoints: ["webview/table.js"] }),

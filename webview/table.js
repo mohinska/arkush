@@ -1,9 +1,12 @@
 // The table page: CSV, TSV, XLSX, Parquet and JSONL in one grid. Only the cells in view are in the
 // page, so a file with a million rows scrolls like a small one.
 import { $, $$, button, createChrome, post, remember, saved } from "./chrome.js";
+import { icon } from "./icons.js";
 import { readCSV } from "./tables/csv.js";
 import { readJSONL } from "./tables/jsonl.js";
 import { readParquet } from "./tables/parquet.js";
+import { remoteSheet } from "./tables/remote.js";
+import { matchesIn, MOST_MATCHES, orderOf, pauses } from "./tables/work.js";
 import { columnName, readXLSX } from "./tables/xlsx.js";
 import { createTree } from "./tree.js";
 
@@ -19,8 +22,13 @@ let view = null;
 let note = "";
 
 const chrome = createChrome({
-  tools: `${button("sortColumn", "sort", "Sort by this column")}${button("toggleHeader", "header", "First row as header")}`,
+  tools: `<span class="tbl-pager" hidden>${button("previousPage", "up", "Previous page")}${button("nextPage", "down", "Next page")}
+    <label class="mdp-page"><input type="text" inputmode="numeric" aria-label="Page" data-key="goToPage" title="Go to page"> <span></span></label></span>`,
+  side: `<button class="mdp-button" data-run="toggleRecord" data-key="expandCell" title="Show the record as a tree" hidden>${icon("record")}</button>`,
   options: `
+    <div class="mdp-row tbl-first"><span>First row</span>
+      <div class="mdp-segmented" role="radiogroup"><button data-run="headerOn" data-key="toggleHeader" role="radio" title="The first row names the columns">Header</button><button data-run="headerOff" data-key="toggleHeader" role="radio" title="The first row is data">Data</button></div>
+    </div>
     <div class="mdp-row"><span>Text size</span>
       <div class="mdp-stepper"><button data-run="zoomOut" data-key="zoomOut" title="Smaller">A</button><button data-run="zoomReset" class="mdp-level" data-key="zoomReset" title="Reset"></button><button data-run="zoomIn" data-key="zoomIn" title="Larger">A</button></div>
     </div>`,
@@ -29,21 +37,33 @@ const chrome = createChrome({
     <footer class="tbl-foot"><div class="tbl-tabs" role="tablist"></div><span class="tbl-sum"></span><span class="tbl-count"></span></footer></div><p class="mdp-message" hidden></p>`,
   groups: {
     "Table": ["sortColumn", "toggleHeader", "expandCell", "fitColumns", ["Copy the selected cells", "ctrl+c"], ["Select everything", "ctrl+a"]],
-    "Move and find": [["Move between cells", "Arrows"], ["To the edge", "Ctrl+Arrows"], ["Select a range", "Shift+Arrows"], ["Screen up, down", "PgUp, PgDn"], ["In a record: open, close", "→, ←"], ["From a record to the table", "Esc"], "nextSheet", "previousSheet", "find", "findNext", "findPrevious"],
+    "Move and find": [["Move between cells", "Arrows"], ["To the edge", "Ctrl+Arrows"], ["Select a range", "Shift+Arrows"], ["Screen up, down", "PgUp, PgDn"], ["In a record: open, close", "→, ←"], ["From a record to the table", "Esc"], "nextPage", "previousPage", "goToPage", "nextSheet", "previousSheet", "find", "findNext", "findPrevious"],
     "View": ["openAsText", "zoomIn", "zoomOut", "zoomReset", "toggleTheme", "showShortcuts"],
   },
   commands: {
     sortColumn: () => view && sortBy(view.column),
     toggleHeader, expandCell, fitColumns,
+    headerOn: () => view && !view.header && toggleHeader(),
+    headerOff: () => view?.header && toggleHeader(),
+    toggleRecord: () => { if (record.hidden) expandCell(); else setRecord(false); },
+    nextPage: () => view && showPage(view.page + 1),
+    previousPage: () => view && showPage(view.page - 1),
+    goToPage: () => { if (sheet && pages() > 1) { pageInput.focus(); pageInput.select(); } },
     nextSheet: () => showSheet((current + 1) % sheets.length),
     previousSheet: () => showSheet((current - 1 + sheets.length) % sheets.length),
     zoomIn: () => chrome.save("zoom", STOPS.find((stop) => stop > chrome.settings.zoom) ?? 300),
     zoomOut: () => chrome.save("zoom", STOPS.findLast((stop) => stop < chrome.settings.zoom) ?? 50),
     zoomReset: () => chrome.save("zoom", 100),
   },
-  find, closeFind: () => { finding = { query: "", list: [], at: -1, run: finding.run + 1 }; draw(); },
+  find, closeFind: () => { sheet?.matches?.(null); finding = { query: "", list: [], at: -1, run: finding.run + 1 }; draw(); },
   focus: () => scroller.focus({ preventScroll: true }),
-  onSettings({ zoom }) {
+  onSettings({ zoom, rowsPerPage }) {
+    const most = Math.min(Math.max(Math.round(rowsPerPage) || 10_000, 100), 1_000_000);
+    if (most !== pageRows) {
+      const row = topRow();
+      pageRows = most;
+      if (view) { view.page = pageOf(row); resize(); scrollToRow(row, true); }
+    }
     $(".mdp-level").textContent = `${zoom}%`;
     const next = zoom / 100;
     if (view && next !== scale) { const row = topRow(); scale = next; resize(); scrollToRow(row, true); } else scale = next;
@@ -57,6 +77,7 @@ const scroller = $(".tbl-scroll");
 const size = $(".tbl-size");
 const viewport = $(".tbl-view");
 let scale = 1;
+let pageRows = 10_000; // Rows on one page of the table.
 const rowHeight = () => Math.round(30 * scale);
 const width = (column) => Math.round((view.widths[column] ?? 120) * scale);
 
@@ -68,7 +89,7 @@ function showSheet(index, keep) {
   current = index;
   const entry = sheets[index];
   sheet = entry.load ? entry.load() : entry;
-  view = keep ?? entry.view ?? { row: 0, column: 0, fromRow: 0, fromColumn: 0, header: Boolean(sheet.header), sort: null, order: null, widths: [], top: 0, left: 0 };
+  view = keep ?? entry.view ?? { row: 0, column: 0, fromRow: 0, fromColumn: 0, page: 0, header: Boolean(sheet.header), sort: null, order: null, widths: [], top: 0, left: 0 };
   $(".tbl-tabs").replaceChildren(...(sheets.length > 1 || entry.name ? sheets : []).map(({ name }, at) => {
     const tab = Object.assign(document.createElement("button"), { textContent: name, role: "tab" });
     tab.setAttribute("aria-selected", String(at === index));
@@ -76,7 +97,9 @@ function showSheet(index, keep) {
     return tab;
   }));
   $('.tbl-tabs [aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  $('[data-run="toggleHeader"]').hidden = Boolean(sheet.titles);
+  $(".tbl-first").hidden = Boolean(sheet.titles);
+  markHeader();
+  $('[data-run="toggleRecord"]').hidden = !sheet.record;
   if (!view.widths.length) measure();
   resize();
   scroller.scrollTop = view.top;
@@ -89,6 +112,11 @@ function showSheet(index, keep) {
 /** Rows above the ones that scroll and sort: a header row, or what Excel keeps in view. */
 const pinned = () => (view.header ? 1 : sheet.frozen ?? 0);
 const bodyRows = () => Math.max(sheet.height - pinned(), 0);
+const pages = () => Math.max(Math.ceil(bodyRows() / pageRows), 1);
+const pageOf = (row) => Math.min(Math.max(Math.floor((row - pinned()) / pageRows), 0), pages() - 1);
+/** The rows of the page on screen: from this one, up to but not with that one. */
+const pageStart = () => pinned() + view.page * pageRows;
+const pageEnd = () => Math.min(pageStart() + pageRows, sheet.height);
 /** The row of the file behind a row of the table; pinned rows count from the start. */
 const rowAt = (row) => (row < pinned() ? row : view.order ? view.order[row - pinned()] : row);
 const titleOf = (column) => sheet.titles?.[column] ?? (view.header ? sheet.cell(0, column)?.text ?? "" : columnName(column));
@@ -96,16 +124,18 @@ const titleOf = (column) => sheet.titles?.[column] ?? (view.header ? sheet.cell(
 const ruler = document.createElement("canvas").getContext("2d");
 function measure(columns = Array.from({ length: Math.min(sheet.width, 2000) }, (_, column) => column)) {
   ruler.font = `13px ${getComputedStyle(viewport).fontFamily}`;
-  const from = Math.max(topRow(), pinned());
+  const from = Math.max(topRow(), pageStart());
   for (const column of columns) {
+    if (view.fixed?.has(column)) continue;
     let widest = ruler.measureText(titleOf(column)).width * 1.08 + 22;
     if (sheet.types) widest = Math.max(widest, ruler.measureText(sheet.types[column]).width + 8);
-    for (let row = from; row < Math.min(from + 200, sheet.height); row++) {
+    for (let row = from; row < Math.min(from + 200, pageEnd()); row++) {
       const text = sheet.cell(rowAt(row), column)?.text;
       // The digits of the table are all as wide as the widest one.
+      if (text !== undefined && sheet.need) (view.sized ??= new Set()).add(column);
       if (text) widest = Math.max(widest, ruler.measureText(text.slice(0, 80).replace(/[\d-]/g, "0")).width * 1.02);
     }
-    view.widths[column] = sheet.widths?.[column] ?? Math.round(Math.min(Math.max(widest + 26, 64), 380));
+    view.widths[column] = sheet.widths?.[column] ?? Math.max(Math.round(Math.min(Math.max(widest + 26, 64), 380)), view.widths[column] ?? 0);
   }
 }
 
@@ -113,8 +143,10 @@ let edges = [0]; // Where each column starts, and the end of the last.
 const gutter = () => Math.round((22 + 8 * String(sheet.height).length) * scale);
 const headHeight = () => rowHeight() + (sheet.types ? Math.round(14 * scale) : 0);
 const frozenHeight = () => (view.header ? 0 : pinned() * rowHeight());
-const fullHeight = () => bodyRows() * rowHeight() + headHeight() + frozenHeight() + 40;
+const fullHeight = () => Math.max(pageEnd() - pageStart(), 0) * rowHeight() + headHeight() + frozenHeight() + 40;
 function resize() {
+  view.page = Math.min(view.page, pages() - 1);
+  showPager();
   edges = [0];
   for (let column = 0; column < sheet.width; column++) edges.push(edges[column] + width(column));
   size.style.width = `${edges.at(-1) + gutter() + 40}px`;
@@ -126,19 +158,60 @@ const ratio = () => {
   return drawn > visible ? (fullHeight() - visible) / (drawn - visible) : 1;
 };
 const offset = () => scroller.scrollTop * ratio();
-const topRow = () => (view && sheet ? pinned() + Math.floor(offset() / rowHeight()) : 0);
+const topRow = () => (view && sheet ? pageStart() + Math.floor(offset() / rowHeight()) : 0);
 const scrollToRow = (row, exact) => {
-  const at = (row - pinned()) * rowHeight();
+  const at = (row - pageStart()) * rowHeight();
   const room = scroller.clientHeight - headHeight() - frozenHeight() - 14;
   if (exact || at < offset()) scroller.scrollTop = at / ratio();
   else if (at + rowHeight() > offset() + room) scroller.scrollTop = (at + rowHeight() - room) / ratio();
 };
 function reveal(row, column) {
-  if (row >= pinned()) scrollToRow(row);
+  if (row >= pinned()) {
+    if (pageOf(row) !== view.page) turnTo(pageOf(row));
+    scrollToRow(row);
+  }
   const room = scroller.clientWidth - gutter() - 14;
   if (edges[column] < scroller.scrollLeft) scroller.scrollLeft = edges[column];
   else if (edges[column + 1] > scroller.scrollLeft + room) scroller.scrollLeft = Math.min(edges[column], edges[column + 1] - room);
 }
+
+// MARK: - Pages
+
+const pageInput = $(".mdp-page input");
+function showPager() {
+  const total = pages();
+  $(".tbl-pager").hidden = total < 2;
+  if (document.activeElement !== pageInput) pageInput.value = view.page + 1;
+  $(".mdp-page span").textContent = `of ${count(total)}${sheet.growing ? "+" : ""}`;
+  $('[data-run="previousPage"]').disabled = view.page === 0;
+  $('[data-run="nextPage"]').disabled = view.page === total - 1;
+}
+function turnTo(page) {
+  view.page = page;
+  scroller.scrollTop = 0;
+  // A page can have longer values than the ones before it.
+  view.sized = undefined;
+  measure();
+  resize();
+}
+/** Another page from its top, with the same column selected. */
+function showPage(page) {
+  if (!sheet || page < 0 || page >= pages() || page === view.page) return;
+  turnTo(page);
+  view.row = view.fromRow = pageStart();
+  view.fromColumn = view.column;
+  draw();
+}
+pageInput.addEventListener("focus", () => pageInput.select());
+pageInput.addEventListener("blur", () => view && showPager());
+pageInput.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== "Escape") return;
+  event.preventDefault();
+  event.stopPropagation();
+  const page = Math.round(Number(pageInput.value.replace(/[ ,]/g, "")));
+  scroller.focus({ preventScroll: true });
+  if (event.key === "Enter" && page >= 1) showPage(Math.min(page, pages()) - 1);
+});
 
 // MARK: - Drawing
 
@@ -160,8 +233,8 @@ function paint() {
   viewport.style.cssText = `width:${clientWidth}px;height:${clientHeight}px;font-size:${13 * scale}px`;
   const firstColumn = sheet.width ? columnAt(left) : 0;
   const lastColumn = sheet.width ? columnAt(left + clientWidth - side) : -1;
-  const first = pinned() + Math.floor(top / height);
-  const last = Math.min(first + Math.ceil((clientHeight - head - frozenHeight()) / height) + 1, sheet.height);
+  const first = pageStart() + Math.floor(top / height);
+  const last = Math.min(first + Math.ceil((clientHeight - head - frozenHeight()) / height) + 1, pageEnd());
   const [rowA, rowB] = [Math.min(view.row, view.fromRow), Math.max(view.row, view.fromRow)];
   const [columnA, columnB] = [Math.min(view.column, view.fromColumn), Math.max(view.column, view.fromColumn)];
   const isMatch = matcher();
@@ -196,7 +269,7 @@ function paint() {
   };
   const bodyTop = head + frozenHeight();
   html.push(`<div class="tbl-body" style="top:${bodyTop}px;height:${clientHeight - bodyTop}px">`);
-  const yOf = (row) => (row - pinned()) * height - top;
+  const yOf = (row) => (row - pageStart()) * height - top;
   block(first, last, yOf);
   for (let row = first; row < last; row++) html.push(`<div class="tbl-n${row >= rowA && row <= rowB ? " is-in" : ""}" data-n="${row}" style="top:${yOf(row)}px;width:${side}px;height:${height}px;line-height:${height - 1}px">${rowAt(row) + (sheet.base ?? (sheet.titles ? 0 : 1))}</div>`);
   html.push("</div>");
@@ -242,7 +315,9 @@ function describe() {
     const output = $(".tbl-cell output");
     if (output.textContent !== text) output.textContent = text;
   }
-  $(".tbl-count").textContent = `${count(bodyRows())} row${bodyRows() === 1 ? "" : "s"}, ${count(sheet.width)} column${sheet.width === 1 ? "" : "s"}${note ? ` · ${note}` : ""}`;
+  const total = `${count(bodyRows())}${sheet.growing ? "+" : ""} row${bodyRows() === 1 ? "" : "s"}`;
+  const range = pages() > 1 ? `${count(pageStart() - pinned() + 1)}–${count(pageEnd() - pinned())} of ` : "";
+  $(".tbl-count").textContent = `${range}${total}, ${count(sheet.width)} column${sheet.width === 1 ? "" : "s"}${note ? ` · ${note}` : ""}`;
   const { row, fromRow, column, fromColumn } = view;
   const cells = (Math.abs(row - fromRow) + 1) * (Math.abs(column - fromColumn) + 1);
   let summary = "";
@@ -252,9 +327,17 @@ function describe() {
     let whole = true;
     if (cells <= 200_000) eachSelected((cell) => { if (cell === undefined) whole = false; else if (cell?.right && typeof cell.value === "number") { sum += cell.value; numbers++; } });
     const tidy = (number) => Number(number.toPrecision(12)).toLocaleString("en-US", { maximumFractionDigits: 6 });
+    if (!whole && sheet.need) needSelected().then((loaded) => { if (loaded) draw(); }, () => {});
     summary = whole && numbers > 1 ? `Sum ${tidy(sum)} · Average ${tidy(sum / numbers)} · ${count(cells)} cells` : `${count(cells)} cells`;
   }
   $(".tbl-sum").textContent = summary;
+}
+
+/** Loads the selected cells that are not in the page yet. */
+function needSelected() {
+  const top = Math.min(view.row, view.fromRow);
+  const rows = Array.from({ length: Math.abs(view.row - view.fromRow) + 1 }, (_, at) => rowAt(top + at));
+  return sheet.need(rows, Math.min(view.column, view.fromColumn), Math.max(view.column, view.fromColumn));
 }
 
 function eachSelected(visit, endOfRow) {
@@ -322,6 +405,7 @@ window.addEventListener("pointermove", (event) => {
     if (over.c && (Number(over.r) !== view.row || Number(over.c) !== view.column)) go(Number(over.r), Number(over.c), true);
   } else {
     dragging.moved = true;
+    (view.fixed ??= new Set()).add(dragging.column);
     view.widths[dragging.column] = Math.max(dragging.width + (event.clientX - dragging.x) / scale, 40);
     resize();
     draw();
@@ -334,7 +418,7 @@ viewport.addEventListener("click", (event) => {
   if (heading && !event.target.dataset.w && performance.now() - justResized > 50) sortBy(Number(heading.dataset.h));
 });
 viewport.addEventListener("dblclick", (event) => {
-  if (event.target.dataset.w) { const column = Number(event.target.dataset.w); if (sheet.widths) sheet.widths[column] = undefined; measure([column]); resize(); draw(); } else if (event.target.dataset.c) expandCell();
+  if (event.target.dataset.w) { const column = Number(event.target.dataset.w); if (sheet.widths) sheet.widths[column] = undefined; view.fixed?.delete(column); view.widths[column] = undefined; measure([column]); resize(); draw(); } else if (event.target.dataset.c) expandCell();
 });
 
 document.addEventListener("copy", (event) => {
@@ -353,9 +437,8 @@ document.addEventListener("copy", (event) => {
   };
   const text = collect();
   if (text !== null) { event.clipboardData.setData("text/plain", text); chrome.setStatus("Copied"); return; }
-  // Parts of a Parquet file are still packed; the clipboard gets the cells when they are there.
-  const top = Math.min(view.row, view.fromRow);
-  sheet.need(Array.from({ length: rows }, (_, at) => rowAt(top + at)), Math.min(view.column, view.fromColumn), Math.max(view.column, view.fromColumn))
+  // Not all of it is loaded; the clipboard gets the cells when they are there.
+  needSelected()
     .then(() => { post({ type: "copy", text: collect() ?? "" }); chrome.setStatus("Copied"); }).catch(fail);
 });
 
@@ -366,6 +449,7 @@ const tree = createTree(record, { copy: (text) => { post({ type: "copy", text })
 let shownRecord = null;
 function setRecord(open) {
   record.hidden = !open;
+  $('[data-run="toggleRecord"]').setAttribute("aria-pressed", String(open));
   shownRecord = null;
   if (!open) scroller.focus({ preventScroll: true });
   draw();
@@ -375,7 +459,9 @@ function showRecord() {
   const row = rowAt(view.row);
   if (shownRecord === row) return;
   shownRecord = row;
-  const { value, broken, problem } = sheet.record(row);
+  const found = sheet.record(row);
+  if (!found) { shownRecord = null; return; } // Shown when its rows are loaded.
+  const { value, broken, problem } = found;
   tree.show(`Record ${count(row + 1)}`, value, broken === undefined ? null : { problem, text: broken }, titleOf(view.column));
 }
 
@@ -384,7 +470,8 @@ function expandCell() {
   view.touched = true;
   if (sheet.record) {
     if (record.hidden) setRecord(true);
-    requestAnimationFrame(() => { showRecord(); tree.focus(titleOf(view.column)); });
+    const loaded = sheet.record(rowAt(view.row)) ? null : needSelected();
+    requestAnimationFrame(async () => { await loaded; showRecord(); tree.focus(titleOf(view.column)); });
     return;
   }
   document.documentElement.classList.toggle("tbl-expanded");
@@ -393,16 +480,24 @@ function expandCell() {
 function fitColumns() {
   sheet.widths = undefined;
   view.widths = [];
+  view.fixed = undefined;
   measure();
   resize();
   draw();
 }
+function markHeader() {
+  $('[data-run="headerOn"]').setAttribute("aria-checked", String(view.header));
+  $('[data-run="headerOff"]').setAttribute("aria-checked", String(!view.header));
+}
 function toggleHeader() {
   if (!sheet || sheet.titles) return;
   view.header = !view.header;
-  $('[data-run="toggleHeader"]').setAttribute("aria-pressed", String(view.header));
+  markHeader();
   view.sort = view.order = view.sorting = null;
   sorting++;
+  sheet.order?.(null);
+  chrome.setStatus("");
+  resize();
   measure();
   resize();
   go(Math.max(view.row, 0), view.column);
@@ -410,43 +505,6 @@ function toggleHeader() {
 
 // MARK: - Sorting
 
-/** The rows of a sheet in pieces: its own way to read them, or cell by cell. */
-async function* rowsOf(sheet, options) {
-  if (sheet.scan) { yield* sheet.scan(options); return; }
-  for (let from = 0; from < sheet.height; from += 5000) yield { from, to: Math.min(from + 5000, sheet.height), cell: sheet.cell };
-}
-
-/** Lets the page answer during long work: false when that work is no longer wanted. */
-function pauses(wanted) {
-  let since = performance.now();
-  return async () => {
-    if (performance.now() - since > 30) { await new Promise((resolve) => setTimeout(resolve)); since = performance.now(); }
-    return wanted();
-  };
-}
-
-/** The numbers below `length` in the order of `compare`, by merging sorted pieces, with pauses. */
-async function sortNumbers(length, compare, alive) {
-  let from = Uint32Array.from({ length }, (_, i) => i);
-  const piece = 16_384;
-  for (let at = 0; at < length; at += piece) { from.subarray(at, at + piece).sort(compare); if (!await alive()) return null; }
-  let to = new Uint32Array(length);
-  for (let size = piece; size < length; size *= 2) {
-    for (let left = 0; left < length; left += size * 2) {
-      const middle = Math.min(left + size, length);
-      const right = Math.min(left + size * 2, length);
-      let [a, b] = [left, middle];
-      for (let at = left; at < right; at++) {
-        to[at] = a < middle && (b >= right || compare(from[a], from[b]) <= 0) ? from[a++] : from[b++];
-        if (at % 65_536 === 0 && !await alive()) return null;
-      }
-    }
-    [from, to] = [to, from];
-  }
-  return from;
-}
-
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 let sorting = 0;
 async function sortBy(column, down) {
   if (!sheet?.width) return;
@@ -454,60 +512,29 @@ async function sortBy(column, down) {
   // A second click while a long sort runs counts from the order that is coming.
   const last = view.sorting ?? view.sort;
   const same = last?.column === column;
-  if (down === undefined && same && last.down) { view.sort = view.order = view.sorting = null; chrome.setStatus(""); draw(); return; }
+  if (down === undefined && same && last.down) { view.sort = view.order = view.sorting = null; sheet.order?.(null); chrome.setStatus(""); draw(); return; }
   const next = { column, down: down ?? same };
   const [sorted, its] = [sheet, view];
   view.sorting = next;
-  const start = pinned();
-  const length = sorted.height - start;
   const alive = pauses(() => run === sorting && its === view);
-  if (length > 200_000) chrome.setStatus("Sorting…", { hold: true });
-  // Every cell becomes a number. Texts are ranked first: a column mostly repeats a few of
-  // them, and comparing texts by the rules of a language is slow.
-  const keys = new Float64Array(length);
-  const kinds = new Uint8Array(length); // 0 number, 1 text, 2 empty
-  const texts = new Map();
-  for await (const { from, to, cell } of rowsOf(sorted, { column })) {
-    for (let row = Math.max(from, start); row < to; row++) {
-      const found = cell(row, column);
-      const i = row - start;
-      if (!found || found.text === "" || found.missing) kinds[i] = 2;
-      else if (typeof found.value === "number") keys[i] = found.value;
-      else {
-        const text = String(found.value);
-        let id = texts.get(text);
-        if (id === undefined) texts.set(text, id = texts.size);
-        kinds[i] = 1;
-        keys[i] = id;
-      }
-    }
-    if (!await alive()) return;
+  if (sorted.height > 200_000) chrome.setStatus("Sorting…", { hold: true });
+  const options = { ...next, start: pinned() };
+  let order;
+  try { order = await (sorted.order ? sorted.order(options) : orderOf(sorted, options, alive)); } catch (error) {
+    if (run === sorting) { its.sorting = null; chrome.setStatus(error.message); }
+    return;
   }
-  const ranks = new Float64Array(texts.size);
-  const names = [...texts.keys()];
-  const sortedNames = await sortNumbers(names.length, (a, b) => collator.compare(names[a], names[b]) || a - b, alive);
-  if (!sortedNames) return;
-  sortedNames.forEach((id, rank) => { ranks[id] = rank; });
-  for (let i = 0; i < length; i++) if (kinds[i] === 1) keys[i] = ranks[keys[i]];
-  // Numbers, then text, then empty cells, which stay last in both directions.
-  const turn = next.down ? -1 : 1;
-  const order = await sortNumbers(length, (a, b) => {
-    if (kinds[a] !== kinds[b]) return kinds[a] === 2 ? 1 : kinds[b] === 2 ? -1 : (kinds[a] - kinds[b]) * turn;
-    return (keys[a] - keys[b]) * turn || a - b;
-  }, alive);
-  if (!order) return;
-  for (let i = 0; i < length; i++) order[i] += start;
+  if (!order || run !== sorting) return;
   Object.assign(its, { sort: next, sorting: null, order, column, fromColumn: column });
   chrome.setStatus("");
   if (its !== view) return;
-  scroller.scrollTop = 0;
+  turnTo(0);
   if (chrome.isFinding && finding.query) find(finding.query, 0);
   draw();
 }
 
 // MARK: - Find
 
-const MOST = 100_000;
 let finding = { query: "", list: [], at: -1, run: 0 };
 const matcher = () => { const query = finding.query.toLowerCase(); return query ? (text) => text.toLowerCase().includes(query) : null; };
 async function find(query, step) {
@@ -519,23 +546,17 @@ async function find(query, step) {
   const run = finding.run + 1;
   finding = { query, list: [], at: -1, run };
   if (!query || !sheet) { chrome.setCount(0, 0); draw(); return; }
-  const isMatch = matcher();
-  const alive = pauses(() => finding.run === run);
-  const least = view.header ? 1 : 0;
-  const found = [];
+  const its = view;
   chrome.setCount(0, null);
-  search: for await (const { from, to, cell, others } of rowsOf(sheet, { query: query.toLowerCase() })) {
-    // A piece without the text in it comes without cells.
-    for (let row = Math.max(from, least); cell && row < to; row++) {
-      let hit = false;
-      for (let column = 0; column < sheet.width; column++) if (isMatch(cell(row, column)?.text ?? "")) { found.push([row, column]); hit = true; }
-      if (!hit && others && isMatch(others(row))) found.push([row, 0]);
-      if (found.length >= MOST) break search;
-      if (row % 200 === 0 && !await alive()) return;
-    }
-    chrome.setCount(0, found.length || null);
-    if (!await alive()) return;
+  const options = { query: query.toLowerCase(), start: view.header ? 1 : 0 };
+  const progress = (total) => { if (finding.run === run) chrome.setCount(0, total || null); };
+  let list;
+  try { list = await (sheet.matches ? sheet.matches(options, progress) : matchesIn(sheet, options, pauses(() => finding.run === run), progress)); } catch (error) {
+    if (finding.run === run) { chrome.setCount(0, 0); chrome.setStatus(error.message); }
+    return;
   }
+  if (!list || finding.run !== run || its !== view) return;
+  const found = Array.from({ length: list.length / 2 }, (_, at) => [list[at * 2], list[at * 2 + 1]]);
   // In a sorted table the matches go by the order on screen.
   if (view.order) {
     const places = new Uint32Array(sheet.height);
@@ -549,7 +570,7 @@ async function find(query, step) {
   showMatch();
 }
 function showMatch() {
-  chrome.setCount(finding.at + 1, finding.list.length, finding.list.length >= MOST);
+  chrome.setCount(finding.at + 1, finding.list.length, finding.list.length >= MOST_MATCHES);
   const match = finding.list[finding.at];
   if (match) go(match[2], match[1]);
   else draw();
@@ -564,18 +585,61 @@ function fail(error) {
   post({ type: "error", message: String(error.stack ?? error) });
 }
 
-async function onMessage({ type, data, name, message }) {
-  if (type === "failed") { fail(new Error(message)); document.documentElement.dataset.ready = "true"; return; }
-  if (type !== "init" && type !== "file") return;
+// Requests to the worker that reads a large file, by number.
+const asked = new Map();
+let asks = 0;
+function ask(method, args, progress) {
+  const id = ++asks;
+  post({ type: "ask", id, method, args });
+  return new Promise((resolve, reject) => { asked.set(id, { resolve, reject, progress }); });
+}
+/** Messages of that worker. A file is open when its first rows are known; then it grows. */
+let opening = null;
+async function onReader(message) {
+  if (message.type === "progress") asked.get(message.id)?.progress?.(message.count);
+  else if (message.type === "answer") {
+    const waiting = asked.get(message.id);
+    asked.delete(message.id);
+    if (message.problem) waiting?.reject(new Error(message.problem)); else waiting?.resolve(message.result);
+  } else if (message.type === "grown" && opening) opening.sheet.then((grown) => {
+    const { width } = grown;
+    grown.grow(message);
+    if (grown !== sheet) return;
+    if (sheet.width > width) measure(Array.from({ length: sheet.width - width }, (_, at) => width + at));
+    resize();
+    draw();
+  }, () => {});
+}
+
+async function readBook({ data, name, opened }) {
+  if (opened && /\.parquet$/i.test(name)) return readParquet({ byteLength: opened.size, slice: async (start, end = opened.size) => { const bytes = await ask("read", [start, end]); return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength); } });
+  if (opened) {
+    const remote = remoteSheet(opened, ask);
+    if (remote.height) await remote.need([0]);
+    return { note: opened.note, sheets: [remote] };
+  }
   const bytes = new Uint8Array(data);
+  if (/\.parquet$/i.test(name)) return readParquet({ byteLength: bytes.length, slice: (start, end) => bytes.slice(start, end).buffer });
+  if (/\.xls[xm]$/i.test(name)) return readXLSX(bytes);
+  return /\.(jsonl|ndjson)$/i.test(name) ? readJSONL(bytes) : readCSV(bytes, name);
+}
+
+async function onMessage(message) {
+  const { type } = message;
+  if (type === "failed") { fail(new Error(message.message)); document.documentElement.dataset.ready = "true"; return; }
+  if (type !== "init" && type !== "file") { onReader(message); return; }
+  // Answers to what was asked of the file before are not coming.
+  for (const { resolve } of asked.values()) resolve(null);
+  asked.clear();
+  const reading = readBook(message);
+  const its = opening = { sheet: reading.then((book) => book.sheets[0]) };
   let book;
-  try {
-    book = /\.parquet$/i.test(name) ? await readParquet(bytes) : /\.xls[xm]$/i.test(name) ? readXLSX(bytes) : /\.(jsonl|ndjson)$/i.test(name) ? readJSONL(bytes) : readCSV(bytes, name);
-  } catch (error) {
+  try { book = await reading; } catch (error) {
     // A file being written by another program is broken for a moment; the shown one stays.
     if (type === "init" || !sheets.length) fail(error);
     return;
   }
+  if (its !== opening) return;
   $(".tbl").hidden = false;
   $(".mdp-message").hidden = true;
   // The same sheet, place and order as before the change.
@@ -587,8 +651,8 @@ async function onMessage({ type, data, name, message }) {
   const again = old ? sheets.findIndex((entry) => entry.name === old.name) : -1;
   const sort = old?.view?.sort;
   if (again >= 0) Object.assign(old.view, { sort: null, order: null, sorting: null });
+  if (old?.view) old.view.sized = undefined;
   showSheet(again >= 0 ? again : Math.min(type === "init" ? saved.sheet ?? 0 : 0, sheets.length - 1), again >= 0 ? old.view : undefined);
-  $('[data-run="toggleHeader"]').setAttribute("aria-pressed", String(view.header));
   if (view.row >= sheet.height || view.column >= sheet.width) go(view.row, view.column);
   if (sort) sortBy(sort.column, sort.down);
   if (type === "init" && document.hasFocus()) scroller.focus({ preventScroll: true });

@@ -13,7 +13,7 @@ export const activeTab = () => active;
 export const setActive = (tab: Active) => { active = tab; };
 export const clearActive = (panel: vscode.WebviewPanel) => { if (active?.panel === panel) active = undefined; };
 
-const SETTINGS = ["defaultMode", "theme", "zoom", "fullWidth", "showOutline", "textAlignment", "strictLineBreaks", "pdfPageColors"];
+const SETTINGS = ["defaultMode", "theme", "zoom", "fullWidth", "showOutline", "textAlignment", "strictLineBreaks", "pdfPageColors", "rowsPerPage"];
 
 export function settings() {
   const config = vscode.workspace.getConfiguration("arkush");
