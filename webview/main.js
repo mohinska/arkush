@@ -65,6 +65,7 @@ document.body.insertAdjacentHTML("beforeend", `
   <button class="mdp-button" data-find="close" title="Close">${icon("close")}</button>
 </div>
 <div class="mdp-workspace">
+  <div class="mdp-scrim"></div>
   <nav class="mdp-outline" aria-label="Outline"><ol></ol><p>No headings</p></nav>
   <main>
     <div id="reader" data-mdp-scroller><article class="markdown-body"></article></div>
@@ -505,7 +506,10 @@ function updateOutline() {
       button.textContent = heading.text || "Untitled";
       button.title = heading.text;
       button.style.paddingInlineStart = `${10 + 12 * Math.min(heading.level - top, 4)}px`;
-      button.addEventListener("click", () => goToLine(headings[index].line));
+      button.addEventListener("click", () => {
+        if (narrow.matches) closeDrawer();
+        goToLine(headings[index].line);
+      });
       item.append(button);
       return item;
     }));
@@ -532,7 +536,7 @@ function stepHeading(step) {
 
 let markFrame = 0;
 function markCurrentHeading() {
-  if (markFrame || !settings.showOutline) return;
+  if (markFrame || !outlineVisible()) return;
   markFrame = requestAnimationFrame(() => {
     markFrame = 0;
     const { position, gap } = anchor();
@@ -681,7 +685,7 @@ function applySettings(next) {
   root.style.setProperty("--mdp-zoom", String(settings.zoom / 100));
   root.dataset.align = settings.textAlignment;
   root.dataset.outline = settings.showOutline ? "shown" : "hidden";
-  $('[data-act="outline"]').setAttribute("aria-pressed", String(settings.showOutline));
+  setDrawerOpen(drawerOpen(), { focus: false });
   $(".mdp-level").textContent = `${settings.zoom}%`;
   for (const button of $$("[data-width]")) button.setAttribute("aria-checked", String((button.dataset.width === "full") === settings.fullWidth));
   for (const button of $$("[data-theme]")) button.setAttribute("aria-checked", String(button.dataset.theme === settings.theme));
@@ -720,8 +724,47 @@ new MutationObserver(() => { if (settings.theme) applySettings(settings); })
 
 // MARK: - Chrome events
 
+// A narrow tab has no room for the outline beside the page: there it slides over the
+// text, starts closed, and is not remembered.
+const narrow = matchMedia("(max-width: 860px)");
+const drawerOpen = () => document.documentElement.dataset.drawer === "open";
+const outlineVisible = () => (narrow.matches ? drawerOpen() : settings.showOutline);
+
+function showOutlineState() {
+  $('[data-act="outline"]').setAttribute("aria-pressed", String(Boolean(outlineVisible())));
+}
+
+function setDrawerOpen(open, { focus = open } = {}) {
+  document.documentElement.dataset.drawer = open ? "open" : "closed";
+  $(".mdp-outline").inert = narrow.matches && !open;
+  showOutlineState();
+  if (open) markCurrentHeading();
+  if (focus) requestAnimationFrame(() => ($(".mdp-outline .is-current") ?? $(".mdp-outline button"))?.focus());
+}
+narrow.addEventListener("change", () => setDrawerOpen(false));
+
+function closeDrawer() {
+  setDrawerOpen(false);
+  if (mode === "edit") editor?.focus();
+  else reader.focus({ preventScroll: true });
+}
+$(".mdp-scrim").addEventListener("click", closeDrawer);
+
+// Arrow keys walk the outline; Enter goes to the heading.
+$(".mdp-outline").addEventListener("keydown", (event) => {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+  if (!step || event.metaKey || event.ctrlKey || event.altKey) return;
+  event.preventDefault();
+  const buttons = $$(".mdp-outline button");
+  buttons[Math.min(Math.max(buttons.indexOf(document.activeElement) + step, 0), buttons.length - 1)]?.focus();
+});
+
 const acts = {
-  outline: () => save("showOutline", !settings.showOutline),
+  outline: () => {
+    if (!narrow.matches) save("showOutline", !settings.showOutline);
+    else if (drawerOpen()) closeDrawer();
+    else setDrawerOpen(true);
+  },
   source: () => setSourceMode(!sourceMode),
   find: () => setFindOpen(findBar.hidden),
   reading: () => setPanelOpen(panel.hidden),
@@ -740,6 +783,7 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     if (!menu.hidden) menu.hidden = true;
     else if (!panel.hidden) setPanelOpen(false);
+    else if (narrow.matches && drawerOpen()) closeDrawer();
     else if (!findBar.hidden) setFindOpen(false);
   }
   const selectAll = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "a";
