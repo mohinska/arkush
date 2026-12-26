@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { build } from "esbuild";
 
 const load = async (entry) => {
-  const { outputFiles: [file] } = await build({ entryPoints: [entry], bundle: true, format: "esm", write: false, platform: "node" });
+  const { outputFiles: [file] } = await build({ entryPoints: [entry], bundle: true, minify: true, format: "esm", write: false, platform: "node" });
   return import(`data:text/javascript;base64,${Buffer.from(file.contents).toString("base64")}`);
 };
 const { render, outline, toggleTask } = await load("webview/render.js");
@@ -22,9 +22,9 @@ test("strict line breaks join lines", () => {
 
 test("alerts: kinds, aliases, titles and folds", () => {
   const note = render("> [!NOTE]\n> Body **bold**");
-  assert.match(note, /<div class="markdown-alert markdown-alert-note"[^>]*>\n<p class="markdown-alert-title"><svg.*<\/svg> Note<\/p>/);
+  assert.match(note, /<div class="markdown-alert markdown-alert-note"[^>]*>\n<p class="markdown-alert-title"><svg.*<\/svg> <span>Note<\/span><\/p>/);
   assert.match(note, /<p>Body <strong>bold<\/strong><\/p>/);
-  assert.match(render("> [!faq]- Why *so*?\n> x"), /<details class="markdown-alert markdown-alert-question" data-md-fold="closed"[^>]*>\n<summary.*Why <em>so<\/em>\?<\/summary>/s);
+  assert.match(render("> [!faq]- Why *so*?\n> x"), /<details class="markdown-alert markdown-alert-question" data-md-fold="closed"[^>]*>\n<summary.*Why <em>so<\/em>\?<\/span><\/summary>/s);
   assert.match(render("> plain"), /<blockquote/);
 });
 
@@ -54,6 +54,28 @@ test("code, diagrams, highlights, lists", () => {
   assert.match(render("100. a\n101. b"), /<ol start="100" data-mdp-digits="3"/);
   assert.match(render("~~a~~"), /<del>a<\/del>/);
   assert.match(render("- [x] done\n- [ ] open"), /class="task-list-item"[^>]*><input type="checkbox" class="task-list-item-checkbox" checked="" \/> done/);
+});
+
+test("definition lists", () => {
+  const html = render("Apple\n:   A fruit of\n    the family.\n\nOrange\n:   Citrus **tree**.\n:   A color.\n\nafter");
+  assert.match(html, /<dl data-source-line="1"[^>]*>\n<dt[^>]*>Apple<\/dt>\s*<dd[^>]*>/);
+  assert.equal(html.match(/<dt/g).length, 2);
+  assert.equal(html.match(/<dd/g).length, 3);
+  assert.match(html, /<strong>tree<\/strong>/);
+  assert.match(html, /<\/dl>[\s\S]*<p[^>]*>after<\/p>/);
+  for (const text of ["takes\n~ 5 minutes", "a\n:b", "time: now", ": alone", "```\na\n: b\n```"]) assert.doesNotMatch(render(text), /<dl/);
+});
+
+test("wiki tables", () => {
+  const html = render("|| *Year* || *Low* ||  \n|| 1900 || -10 ||  \n|| `a || b` ||\n\nafter");
+  assert.match(html, /<table data-source-line="1" data-source-start="1" data-source-end="3">/);
+  assert.match(html, /<thead>\s*<tr>\s*<th><em>Year<\/em><\/th>\s*<th><em>Low<\/em><\/th>/);
+  assert.match(html, /<td>1900<\/td>\s*<td>-10<\/td>/);
+  assert.match(html, /<td><code>a \|\| b<\/code><\/td>\s*<td><\/td>/);
+  assert.match(render("||~ A ||~ B ||\n|| 1 || 2 ||"), /<th>A<\/th>\s*<th>B<\/th>/);
+  assert.doesNotMatch(render("|| 1 || 2 ||\n|| 3 || 4 ||"), /<th/);
+  for (const text of ["||spoiler||", "if a || b || c", "```\n|| a || b ||\n```"]) assert.doesNotMatch(render(text), /<table/);
+  assert.match(render("| a | b |\n| --- | --- |\n| 1 | 2 |"), /<th>a<\/th>/);
 });
 
 test("smart punctuation and links as cmark does them", () => {

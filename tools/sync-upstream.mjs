@@ -1,5 +1,6 @@
 // Copies the web half of Markdown Preview (https://github.com/pluk-inc/markdown-preview, MIT)
-// into media/upstream. Most files are copied byte for byte. The editor page is a Swift
+// into media/upstream. Most files are copied byte for byte. The editor is
+// built from its source with one hook added. The editor page is a Swift
 // string template upstream, so its CSS and JS are extracted and its constants resolved here.
 //
 // Usage: node tools/sync-upstream.mjs <path to a markdown-preview checkout>
@@ -7,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 
 const checkout = process.argv[2];
 if (!checkout) throw new Error("Pass the path of a markdown-preview checkout");
@@ -21,7 +23,6 @@ mkdirSync(out, { recursive: true });
 
 const viewer = "server/share-worker/viewer/generated";
 for (const [from, to] of [
-  ["md-preview/Vendor/CodeMirror/mdedit.min.js", "mdedit.min.js"],
   ["md-preview/Vendor/CodeMirror/CodeMirror-LICENSE.txt", "licenses/CodeMirror-LICENSE.txt"],
   ["md-preview/Vendor/DOMPurify/purify.min.js", "purify.min.js"],
   ["md-preview/Vendor/DOMPurify/DOMPurify-LICENSE.txt", "licenses/DOMPurify-LICENSE.txt"],
@@ -37,6 +38,31 @@ for (const [from, to] of [
   [`${viewer}/diagrams.js`, "diagrams.js"],
   ["LICENSE", "LICENSE"],
 ]) cpSync(join(up, from), join(out, to));
+
+// MARK: - The editor bundle
+
+// Upstream's own build of the editor, plus one hook: the page can add extensions to the
+// formatted style (webview/editorExtras.js).
+const bundle = join(up, "scripts/editor-bundle");
+const hooked = (source) => {
+  const place = "      alignInactiveHeadings,\n";
+  if (source.split(place).length !== 2) throw new Error("The editor's formatted style has changed; move the hook");
+  return source.replace(place, `${place}      ...(callbacks?.extensions ? [callbacks.extensions({
+        ViewPlugin, Decoration, WidgetType, syntaxTree, pointerPreview, documentFind, currentFindTouches,
+      })] : []),\n`);
+};
+execFileSync("npm", ["ci", "--no-audit", "--no-fund"], { cwd: bundle, stdio: "ignore" });
+const buildEditor = async (transform) => {
+  const { outputFiles: [file] } = await build({
+    stdin: { contents: transform(readFileSync(join(bundle, "entry-cm.js"), "utf8")), resolveDir: bundle },
+    bundle: true, minify: true, format: "iife", write: false,
+  });
+  return file.text.replace(/[ \t]+$/gm, "");
+};
+if (await buildEditor((source) => source) !== read("md-preview/Vendor/CodeMirror/mdedit.min.js")) {
+  console.warn("Built here, the editor differs from upstream's own bundle. Check Edit Mode with care.");
+}
+writeFileSync(join(out, "mdedit.min.js"), await buildEditor(hooked));
 
 // MARK: - Swift constants
 
@@ -202,6 +228,7 @@ Everything in this folder comes from [pluk-inc/markdown-preview](https://github.
 
 Commit: \`${commit}\`
 
+\`mdedit.min.js\` is built from its source with one hook added, so the page can add extensions.
 Do not edit these files. Refresh them with \`npm run sync -- <checkout>\`.
 `);
 console.log(`Synced ${commit.slice(0, 8)}: spacing ${js(spacing)}, ${Object.keys(icons).length} icons, ${Object.keys(fonts).length} fonts, ${Object.keys(themes).length} themes`);

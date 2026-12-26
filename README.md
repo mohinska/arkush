@@ -37,7 +37,7 @@ Type into the formatted document. Tables, diagrams and math are drawn in place, 
 ### Read it properly
 
 - Outline that follows you through the document, and find in both modes
-- GitHub alerts and Obsidian callouts, footnotes, frontmatter, `==highlights==`
+- GitHub alerts and Obsidian callouts, footnotes, frontmatter, `==highlights==`, definition lists, wiki tables
 - Mermaid diagrams with zoom, KaTeX math, highlighted code with Wrap and Copy
 - Task checkboxes that change the file
 - Copying whole blocks copies their Markdown

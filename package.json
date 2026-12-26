@@ -795,7 +795,7 @@
     "watch": "node tools/build.mjs --watch",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs",
-    "package": "node tools/build.mjs && vsce package --no-dependencies --no-rewrite-relative-links --out dist/arkush.vsix",
+    "package": "node tools/build.mjs && node tools/readme.mjs && vsce package --readme-path dist/README.md --no-dependencies --no-rewrite-relative-links --out dist/arkush.vsix",
     "update": "bash tools/update.sh now",
     "auto": "bash tools/update.sh",
     "icon": "python3 tools/icon/render.py"
@@ -806,6 +806,7 @@
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.0",
     "markdown-it": "^15.2.1",
+    "markdown-it-deflist": "^3.0.1",
     "typescript": "^5.6.0"
   },
   "repository": {

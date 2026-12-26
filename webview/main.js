@@ -1,4 +1,5 @@
 // The page inside the VS Code editor tab: Read Mode, Edit Mode and the chrome around them.
+import { editorExtras } from "./editorExtras.js";
 import { icon } from "./icons.js";
 import { outline, render, toggleTask } from "./render.js";
 import { keyLabel, matches as matchesKey } from "./keys.js";
@@ -304,6 +305,7 @@ async function openEditor() {
         post({ type: "pasteImage", data: url.slice(url.indexOf(",") + 1), from, to });
       },
       spacing: MdpEditorHost.spacing,
+      extensions: editorExtras,
     });
     editorHost.querySelector(".cm-scroller").addEventListener("scroll", markCurrentHeading, { passive: true });
   } else if (editorText() !== text) {

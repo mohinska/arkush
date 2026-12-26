@@ -40,7 +40,8 @@ now() {
     # The last number is the minute of the build, so every build is newer than the one before.
     local version; version="$(node -p 'require("./package.json").version.split(".").slice(0, 2).join(".")').$((($(date +%s) - 1767225600) / 60))"
     node tools/build.mjs
-    npx vsce package "$version" --no-dependencies --no-rewrite-relative-links \
+    node tools/readme.mjs
+    npx vsce package "$version" --no-dependencies --no-rewrite-relative-links --readme-path dist/README.md \
       --no-git-tag-version --no-update-package-json --out dist/arkush.vsix >/dev/null
     "$code" --install-extension dist/arkush.vsix --force
     if "$code" --list-extensions 2>/dev/null | grep -qix "$OLD_ID"; then "$code" --uninstall-extension "$OLD_ID"; fi

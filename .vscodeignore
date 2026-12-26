@@ -11,3 +11,4 @@ tsconfig.json
 **/*.vsix
 docs/**
 TODO.md
+README.md

@@ -2,6 +2,7 @@
 // pipeline on markdown-it, giving the markup that upstream's markdown.css and renderers.js
 // expect: source line attributes, alerts, footnotes, math, diagrams, task lists.
 import MarkdownIt from "markdown-it";
+import deflist from "markdown-it-deflist";
 import tokens from "../media/upstream/tokens.json";
 
 const escapeHTML = (text) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -127,6 +128,10 @@ function extractFootnotes(markdown) {
   return { markdown: restore(text, "MdPreviewFootnoteProtect", kept), definitions, references };
 }
 
+/** The number each referenced footnote gets, by its lowercase label. */
+export const footnoteNumbers = (markdown) =>
+  new Map(extractFootnotes(markdown).definitions.map(({ key, number }) => [key, number]));
+
 const referenceID = ({ number, ordinal }) => (ordinal === 1 ? `fnref-${number}` : `fnref-${number}-${ordinal}`);
 
 function renderFootnotes({ definitions, references }, offset, options) {
@@ -200,7 +205,7 @@ const digits = (last) => {
   return count > 2 ? ` data-mdp-digits="${count}"` : "";
 };
 
-function alertTag(text) {
+export function alertTag(text) {
   const match = /^\[!([A-Za-z][A-Za-z0-9_-]*)\]([+-]?)/.exec(text);
   if (!match) return null;
   const type = match[1].toLowerCase();
@@ -221,6 +226,57 @@ const DIAGRAM_HUD = `<div class="mermaid-hud" aria-hidden="true">
 
 const LANGUAGE_ALIASES = { shell: "bash", sh: "bash", zsh: "bash", console: "bash", tf: "hcl", terraform: "hcl", jsonc: "json", html: "xml" };
 
+/** The cells of a `|| a || b ||` line, or null when it is not one. */
+function wikiCells(line) {
+  const inner = /^ {0,3}\|\|(.+)\|\|[ \t]*$/.exec(line)?.[1];
+  if (inner === undefined) return null;
+  const cells = [""];
+  // Code and escaped characters keep their bars.
+  for (const [part] of inner.matchAll(/(`+)(?!`).*?(?<!`)\1(?!`)|\\.|\|\||./g)) {
+    if (part === "||") cells.push("");
+    else cells[cells.length - 1] += part;
+  }
+  return cells.map((cell) => cell.trim());
+}
+
+/** Wiki tables as in markdown2. A first row marked `||~`, or all emphasized, is the header. */
+function wikiTable(state, startLine, endLine, silent) {
+  if (state.sCount[startLine] - state.blkIndent >= 4) return false;
+  const rows = [];
+  for (let line = startLine; line < endLine && state.sCount[line] >= state.blkIndent; line++) {
+    const cells = wikiCells(state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]));
+    if (!cells) break;
+    rows.push(cells);
+  }
+  // `||spoiler||` is no table.
+  if (!rows.length || rows[0].length < 2) return false;
+  if (silent) return true;
+
+  const header = rows[0].every((cell) => cell.startsWith("~")) || rows[0].every((cell) => /^([*_]{1,3})[^*_]+\1$/.test(cell));
+  const width = Math.max(...rows.map((cells) => cells.length));
+  state.push("table_open", "table", 1).map = [startLine, startLine + rows.length];
+  rows.forEach((cells, index) => {
+    const head = header && index === 0;
+    if (head) state.push("thead_open", "thead", 1);
+    if (index === (header ? 1 : 0)) state.push("tbody_open", "tbody", 1);
+    state.push("tr_open", "tr", 1);
+    const tag = head ? "th" : "td";
+    for (let column = 0; column < width; column++) {
+      state.push(`${tag}_open`, tag, 1);
+      const inline = state.push("inline", "", 0);
+      inline.content = (cells[column] ?? "").replace(head ? /^~\s*/ : /^$/, "");
+      inline.children = [];
+      state.push(`${tag}_close`, tag, -1);
+    }
+    state.push("tr_close", "tr", -1);
+    if (head) state.push("thead_close", "thead", -1);
+  });
+  if (rows.length > (header ? 1 : 0)) state.push("tbody_close", "tbody", -1);
+  state.push("table_close", "table", -1);
+  state.line = startLine + rows.length;
+  return true;
+}
+
 function createParser() {
   const md = new MarkdownIt({ html: true, linkify: true, typographer: true });
   // Bare http(s) addresses only, as the app links them.
@@ -240,6 +296,19 @@ function createParser() {
       }
     }
   });
+
+  md.block.ruler.after("table", "wiki_table", wikiTable, { alt: ["paragraph", "reference"] });
+
+  // Term, then `: definition`. The plugin also takes `~`, which people write for "about".
+  let definitions;
+  deflist({ utils: md.utils, block: { ruler: { before: (_next, _name, rule) => { definitions = rule; } } } });
+  md.block.ruler.before("paragraph", "deflist", (state, startLine, endLine, silent) => {
+    if (!silent) {
+      const next = startLine + (state.isEmpty(startLine + 1) ? 2 : 1);
+      if (next >= endLine || state.src[state.bMarks[next] + state.tShift[next]] !== ":") return false;
+    }
+    return definitions(state, startLine, endLine, silent);
+  }, { alt: ["paragraph", "reference", "blockquote"] });
 
   // ==highlight==
   md.inline.ruler.before("emphasis", "highlight", (state, silent) => {
@@ -330,6 +399,7 @@ function createParser() {
   };
   for (const [type, attributes] of Object.entries({
     paragraph_open: null, heading_open: null, bullet_list_open: null, table_open: null,
+    dl_open: null, dt_open: null, dd_open: null,
     ordered_list_open: (token, list, index) => {
       const start = Number(token.attrGet("start") ?? 1);
       let count = 0;
@@ -342,7 +412,7 @@ function createParser() {
     rules[type] = (list, index, _options, env) => {
       const token = list[index];
       if (token.hidden) return "";
-      return `${blanks(token, env)}<${token.tag}${attributes?.(token, list, index) ?? ""}${range(token, env)}>${/list|table/.test(type) ? "\n" : ""}`;
+      return `${blanks(token, env)}<${token.tag}${attributes?.(token, list, index) ?? ""}${range(token, env)}>${/list|table|dl/.test(type) ? "\n" : ""}`;
     };
   }
   rules.list_item_open = (list, index, _options, env) => {
@@ -358,7 +428,7 @@ function createParser() {
     const fold = alert.fold ? ` data-md-fold="${alert.fold}"${alert.fold === "open" ? ' open=""' : ""}` : "";
     const icon = `<svg class="markdown-alert-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="${tokens.alertIcons[alert.kind]}"></path></svg>`;
     const words = token.meta.title ? md.renderer.renderInline(token.meta.title, options, env) : escapeHTML(alert.title);
-    return `${blanks(token, env)}<${wrapper} class="markdown-alert markdown-alert-${alert.kind}"${fold}${range(token, env)}>\n<${title} class="markdown-alert-title">${icon} ${words}</${title}>\n`;
+    return `${blanks(token, env)}<${wrapper} class="markdown-alert markdown-alert-${alert.kind}"${fold}${range(token, env)}>\n<${title} class="markdown-alert-title">${icon} <span>${words}</span></${title}>\n`;
   };
   rules.blockquote_close = (list, index) => {
     const alert = list[index].meta?.alert;
