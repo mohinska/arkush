@@ -386,3 +386,15 @@ test("a broken file says what is wrong", { skip: !chrome }, async () => {
   assert.ok((await tab.text(".mdp-message")).length > 10);
   await tab.close();
 });
+
+test("Shift+Alt with a letter is a shortcut and never writes into a cell", { skip: process.platform === "darwin" }, async () => {
+  const tab = await open("table", "a,b\n1,2\n", { name: "x.csv" });
+  await tab.page.keyboard.press("ArrowDown");
+  for (const held of ["Shift", "Alt"]) await tab.page.keyboard.down(held);
+  await tab.page.keyboard.press("KeyS");
+  for (const held of ["Alt", "Shift"]) await tab.page.keyboard.up(held);
+  assert.equal(await tab.page.evaluate(() => document.querySelector(".tbl-edit").hidden), true);
+  await tab.page.keyboard.press("KeyS");
+  assert.equal(await tab.page.evaluate(() => document.querySelector(".tbl-edit").hidden), false);
+  await tab.close();
+});

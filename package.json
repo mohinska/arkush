@@ -2,7 +2,7 @@
   "name": "arkush",
   "displayName": "Arkush",
   "description": "A clean file viewer for people who live on shortcuts: Markdown, PDF, CSV, XLSX, Parquet and JSONL.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "mohinska",
   "license": "MIT",
   "engines": {
@@ -426,19 +426,19 @@
       },
       {
         "command": "arkush.toggleSource",
-        "key": "ctrl+alt+e",
+        "key": "shift+alt+e",
         "mac": "cmd+alt+e",
         "when": "activeCustomEditorId == 'arkush.editor'"
       },
       {
         "command": "arkush.openAsText",
-        "key": "ctrl+alt+m",
+        "key": "shift+alt+m",
         "mac": "cmd+alt+m",
         "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.open",
-        "key": "ctrl+alt+m",
+        "key": "shift+alt+m",
         "mac": "cmd+alt+m",
         "when": "(editorLangId == markdown || resourceExtname =~ /^\\.(csv|tsv|tab|jsonl|ndjson)$/i) && editorTextFocus && !activeCustomEditorId"
       },
@@ -462,55 +462,55 @@
       },
       {
         "command": "arkush.nextHeading",
-        "key": "ctrl+alt+down",
+        "key": "alt+pagedown",
         "mac": "cmd+alt+down",
         "when": "activeCustomEditorId == 'arkush.editor'"
       },
       {
         "command": "arkush.previousHeading",
-        "key": "ctrl+alt+up",
+        "key": "alt+pageup",
         "mac": "cmd+alt+up",
         "when": "activeCustomEditorId == 'arkush.editor'"
       },
       {
         "command": "arkush.toggleOutline",
-        "key": "ctrl+alt+o",
+        "key": "shift+alt+o",
         "mac": "cmd+alt+o",
         "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf'"
       },
       {
         "command": "arkush.zoomIn",
-        "key": "ctrl+alt+=",
+        "key": "shift+alt+=",
         "mac": "cmd+alt+=",
         "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.zoomOut",
-        "key": "ctrl+alt+-",
+        "key": "shift+alt+-",
         "mac": "cmd+alt+-",
         "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.zoomReset",
-        "key": "ctrl+shift+0",
+        "key": "shift+alt+z",
         "mac": "cmd+shift+0",
         "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.toggleWidth",
-        "key": "ctrl+alt+w",
+        "key": "shift+alt+w",
         "mac": "cmd+alt+w",
         "when": "activeCustomEditorId == 'arkush.editor'"
       },
       {
         "command": "arkush.toggleTheme",
-        "key": "ctrl+alt+]",
+        "key": "shift+alt+]",
         "mac": "cmd+alt+]",
         "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.showShortcuts",
-        "key": "ctrl+alt+/",
+        "key": "shift+alt+/",
         "mac": "cmd+alt+/",
         "when": "activeCustomEditorId == 'arkush.editor' || activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
@@ -552,43 +552,43 @@
       },
       {
         "command": "arkush.h0",
-        "key": "ctrl+alt+0",
+        "key": "shift+alt+0",
         "mac": "cmd+alt+0",
         "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
       },
       {
         "command": "arkush.h1",
-        "key": "ctrl+alt+1",
+        "key": "shift+alt+1",
         "mac": "cmd+alt+1",
         "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
       },
       {
         "command": "arkush.h2",
-        "key": "ctrl+alt+2",
+        "key": "shift+alt+2",
         "mac": "cmd+alt+2",
         "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
       },
       {
         "command": "arkush.h3",
-        "key": "ctrl+alt+3",
+        "key": "shift+alt+3",
         "mac": "cmd+alt+3",
         "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
       },
       {
         "command": "arkush.h4",
-        "key": "ctrl+alt+4",
+        "key": "shift+alt+4",
         "mac": "cmd+alt+4",
         "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
       },
       {
         "command": "arkush.h5",
-        "key": "ctrl+alt+5",
+        "key": "shift+alt+5",
         "mac": "cmd+alt+5",
         "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
       },
       {
         "command": "arkush.h6",
-        "key": "ctrl+alt+6",
+        "key": "shift+alt+6",
         "mac": "cmd+alt+6",
         "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
       },
@@ -612,7 +612,7 @@
       },
       {
         "command": "arkush.toggleTask",
-        "key": "ctrl+alt+x",
+        "key": "shift+alt+x",
         "mac": "cmd+alt+x",
         "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
       },
@@ -624,13 +624,13 @@
       },
       {
         "command": "arkush.codeBlock",
-        "key": "ctrl+alt+c",
+        "key": "shift+alt+c",
         "mac": "cmd+alt+c",
         "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
       },
       {
         "command": "arkush.table",
-        "key": "ctrl+alt+t",
+        "key": "shift+alt+t",
         "mac": "cmd+alt+t",
         "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit"
       },
@@ -654,49 +654,49 @@
       },
       {
         "command": "arkush.columnAfter",
-        "key": "ctrl+alt+right",
+        "key": "shift+alt+right",
         "mac": "cmd+alt+right",
         "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
       },
       {
         "command": "arkush.columnBefore",
-        "key": "ctrl+alt+left",
+        "key": "shift+alt+left",
         "mac": "cmd+alt+left",
         "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
       },
       {
         "command": "arkush.deleteColumn",
-        "key": "ctrl+alt+backspace",
+        "key": "shift+alt+backspace",
         "mac": "cmd+alt+backspace",
         "when": "activeCustomEditorId == 'arkush.editor' && arkush.mode == edit && arkush.inTable"
       },
       {
         "command": "arkush.color1",
-        "key": "ctrl+alt+1",
+        "key": "shift+alt+1",
         "mac": "cmd+alt+1",
         "when": "activeCustomEditorId == 'arkush.pdf'"
       },
       {
         "command": "arkush.color2",
-        "key": "ctrl+alt+2",
+        "key": "shift+alt+2",
         "mac": "cmd+alt+2",
         "when": "activeCustomEditorId == 'arkush.pdf'"
       },
       {
         "command": "arkush.color3",
-        "key": "ctrl+alt+3",
+        "key": "shift+alt+3",
         "mac": "cmd+alt+3",
         "when": "activeCustomEditorId == 'arkush.pdf'"
       },
       {
         "command": "arkush.color4",
-        "key": "ctrl+alt+4",
+        "key": "shift+alt+4",
         "mac": "cmd+alt+4",
         "when": "activeCustomEditorId == 'arkush.pdf'"
       },
       {
         "command": "arkush.color5",
-        "key": "ctrl+alt+5",
+        "key": "shift+alt+5",
         "mac": "cmd+alt+5",
         "when": "activeCustomEditorId == 'arkush.pdf'"
       },
@@ -714,67 +714,67 @@
       },
       {
         "command": "arkush.redo",
-        "key": "ctrl+shift+z",
+        "key": "ctrl+y",
         "mac": "cmd+shift+z",
         "when": "activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.nextPage",
-        "key": "ctrl+alt+down",
+        "key": "alt+pagedown",
         "mac": "cmd+alt+down",
         "when": "activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.previousPage",
-        "key": "ctrl+alt+up",
+        "key": "alt+pageup",
         "mac": "cmd+alt+up",
         "when": "activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.goToPage",
-        "key": "ctrl+alt+g",
+        "key": "shift+alt+g",
         "mac": "cmd+alt+g",
         "when": "activeCustomEditorId == 'arkush.pdf' || activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.togglePageColors",
-        "key": "ctrl+alt+d",
+        "key": "shift+alt+d",
         "mac": "cmd+alt+d",
         "when": "activeCustomEditorId == 'arkush.pdf'"
       },
       {
         "command": "arkush.sortColumn",
-        "key": "ctrl+alt+s",
+        "key": "shift+alt+s",
         "mac": "cmd+alt+s",
         "when": "activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.toggleHeader",
-        "key": "ctrl+alt+r",
+        "key": "shift+alt+r",
         "mac": "cmd+alt+r",
         "when": "activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.expandCell",
-        "key": "ctrl+alt+enter",
+        "key": "shift+alt+enter",
         "mac": "cmd+alt+enter",
         "when": "activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.fitColumns",
-        "key": "ctrl+alt+w",
+        "key": "shift+alt+w",
         "mac": "cmd+alt+w",
         "when": "activeCustomEditorId == 'arkush.table' || activeCustomEditorId == 'arkush.csv'"
       },
       {
         "command": "arkush.nextSheet",
-        "key": "ctrl+alt+right",
+        "key": "shift+alt+right",
         "mac": "cmd+alt+right",
         "when": "activeCustomEditorId == 'arkush.table'"
       },
       {
         "command": "arkush.previousSheet",
-        "key": "ctrl+alt+left",
+        "key": "shift+alt+left",
         "mac": "cmd+alt+left",
         "when": "activeCustomEditorId == 'arkush.table'"
       }

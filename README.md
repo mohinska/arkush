@@ -94,7 +94,15 @@ Files stay on your computer, and Arkush collects nothing. The only things it loa
 
 ## Shortcuts
 
-Press <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>/</kbd> for the full list: type to search it, press Enter to run a command. <kbd>⌘</kbd> is Command, <kbd>⌥</kbd> Option, <kbd>⇧</kbd> Shift, <kbd>↩</kbd> Enter and <kbd>⌫</kbd> Backspace. On Windows and Linux, use <kbd>Ctrl</kbd> for <kbd>⌘</kbd> and <kbd>Alt</kbd> for <kbd>⌥</kbd>.
+Press <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>/</kbd> for the full list: type to search it, press Enter to run a command. <kbd>⌘</kbd> is Command, <kbd>⌥</kbd> Option, <kbd>⇧</kbd> Shift, <kbd>↩</kbd> Enter and <kbd>⌫</kbd> Backspace.
+
+On Windows and Linux, <kbd>⌘</kbd> is <kbd>Ctrl</kbd>, and <kbd>⌘</kbd> <kbd>⌥</kbd> is <kbd>Shift</kbd> <kbd>Alt</kbd>. Only these differ:
+
+| | Mac | Windows and Linux |
+| :--- | :--- | :--- |
+| Next, previous heading or page | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>↓</kbd>, <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>↑</kbd> | <kbd>Alt</kbd> <kbd>Page Down</kbd>, <kbd>Alt</kbd> <kbd>Page Up</kbd> |
+| Redo in PDF and CSV | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>Z</kbd> | <kbd>Ctrl</kbd> <kbd>Y</kbd> |
+| Actual size | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>0</kbd> | <kbd>Shift</kbd> <kbd>Alt</kbd> <kbd>Z</kbd> |
 
 Everywhere:
 

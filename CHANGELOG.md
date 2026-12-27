@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- **Windows and Linux:** new shortcuts with Shift+Alt instead of Ctrl+Alt, which types letters such as € and @ on many keyboards. Alt+Page Down and Alt+Page Up for the next and previous heading or page, Ctrl+Y to redo. Nothing changes on a Mac.
+
 ## 1.0.0
 
 The first public version.

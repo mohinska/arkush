@@ -2,10 +2,10 @@
 const isMac = navigator.platform.startsWith("Mac");
 const CODES = {
   "=": "Equal", "-": "Minus", ".": "Period", "/": "Slash", "[": "BracketLeft", "]": "BracketRight",
-  up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", enter: "Enter", backspace: "Backspace",
+  up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", enter: "Enter", backspace: "Backspace", pageup: "PageUp", pagedown: "PageDown",
 };
 const MAC = { ctrl: "⌃", alt: "⌥", shift: "⇧", cmd: "⌘" };
-const NAMES = { up: "↑", down: "↓", left: "←", right: "→", enter: isMac ? "↩" : "Enter", backspace: isMac ? "⌫" : "Backspace" };
+const NAMES = { up: "↑", down: "↓", left: "←", right: "→", enter: isMac ? "↩" : "Enter", backspace: isMac ? "⌫" : "Backspace", pageup: "Page Up", pagedown: "Page Down" };
 
 export function keyLabel(binding) {
   const parts = binding.split("+");

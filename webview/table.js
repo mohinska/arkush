@@ -484,7 +484,8 @@ const field = $(".tbl-edit");
 /** The keys that change a table. True when this was one. */
 function editKey(event, main) {
   const { key } = event;
-  const letter = key.length === 1 && key !== " " && !main;
+  // Alt with a letter types a character on a Mac only; elsewhere it is a shortcut.
+  const letter = key.length === 1 && key !== " " && !main && (!event.altKey || navigator.platform.startsWith("Mac"));
   const clears = !main && !event.altKey && (key === "Delete" || key === "Backspace");
   const starts = key === "F2" || (key === "Enter" && !main && !event.altKey && !sheet.record);
   const clip = main && !event.altKey && !event.shiftKey && { KeyX: "cut", KeyV: "paste" }[event.code];

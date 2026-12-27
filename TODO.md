@@ -20,8 +20,8 @@ Every viewer has all of its actions on the keyboard, like the Markdown editor.
 - [ ] Check that the name Arkush is free there, and that the credits and licenses of Markdown Preview and the libraries are complete.
 - [x] Security review: the content security policy, sanitizing of raw HTML in documents, links and commands, local file access, `npm audit`.
 - [x] Declare what works in untrusted and virtual workspaces (`capabilities` in `package.json`).
-- [ ] `npm run test:ui` and tests in a real VS Code on macOS, Windows and Linux in GitHub Actions, run before every release.
-- [ ] Publish from GitHub Actions on a version tag. With Trusted Publishing, so without a token.
+- [ ] Tests in a real VS Code on macOS, Windows and Linux in GitHub Actions. The unit and page tests run on Linux before every release.
+- [x] Publish from GitHub Actions on a version tag. With Trusted Publishing, so without a token.
 - [ ] After publishing: self-update through the Marketplace instead of `npm run auto`.
 - [ ] Verified publisher (the blue check): needs an own domain and six months in good standing.
 - [ ] Open VSX too, for Cursor, Windsurf and VSCodium.
