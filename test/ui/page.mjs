@@ -21,17 +21,17 @@ const types = { ".js": "text/javascript", ".mjs": "text/javascript", ".css": "te
 const { contributes } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const defaults = Object.fromEntries(Object.entries(contributes.configuration.properties).map(([key, value]) => [key.slice("arkush.".length), value.default]));
 const link = (...paths) => paths.map((path) => `<link rel="stylesheet" href="${path}">`).join("");
-const script = (...paths) => paths.map((path) => `<script src="${path}"></script>`).join("");
+const script = (...paths) => paths.map((path) => `<script nonce="test" src="${path}"></script>`).join("");
 const up = (name) => `/media/upstream/${name}`;
 
 const pages = {
   markdown: `${link(up("markdown.css")).replace("<link", '<link id="reader-css"')}${link(up("editor.css")).replace("<link", '<link id="editor-css"')}${link("/media/shell.css", "/media/github.css")}</head><body class="CLS">BRIDGE
-<script>window.MdpVendor=${JSON.stringify(Object.fromEntries(["highlight.min.js", "katex.min.js", "katex.min.css", "pele.global.js", "diagrams.js"].map((name) => [name, up(name)])))}</script>
+<script nonce="test">window.MdpVendor=${JSON.stringify(Object.fromEntries(["highlight.min.js", "katex.min.js", "katex.min.css", "pele.global.js", "diagrams.js"].map((name) => [name, up(name)])))}</script>
 ${script(up("purify.min.js"), up("renderers.js"), up("editor-host.js"), up("mdedit.min.js"), "/dist/webview.js")}`,
-  pdf: `${link("/dist/pdf.css", "/media/shell.css", "/media/github.css", "/media/viewer.css")}</head><body class="CLS">BRIDGE<script type="module" src="/dist/pdf.js"></script>`,
-  table: `${link("/media/shell.css", "/media/github.css", "/media/viewer.css")}</head><body class="CLS">BRIDGE<script type="module" src="/dist/table.js"></script>`,
+  pdf: `${link("/dist/pdf.css", "/media/shell.css", "/media/github.css", "/media/viewer.css")}</head><body class="CLS">BRIDGE<script nonce="test" type="module" src="/dist/pdf.js"></script>`,
+  table: `${link("/media/shell.css", "/media/github.css", "/media/viewer.css")}</head><body class="CLS">BRIDGE<script nonce="test" type="module" src="/dist/table.js"></script>`,
 };
-const bridge = `<script>
+const bridge = `<script nonce="test">
 window.posted = []; window.saves = []; window.ArkushAssets = "/dist/pdfjs/";
 window.acquireVsCodeApi = () => ({ getState: () => null, setState() {}, postMessage(message) {
   posted.push(message);
@@ -42,8 +42,8 @@ window.acquireVsCodeApi = () => ({ getState: () => null, setState() {}, postMess
 } });</script>`;
 
 /** The content security policy of the real pages (src/editorProvider.ts, src/viewerProvider.ts). */
-const policy = (kind) => ["default-src 'none'", `script-src 'self' 'unsafe-inline'${kind === "markdown" ? "" : " 'wasm-unsafe-eval'"}`, "style-src 'self' 'unsafe-inline'",
-  "font-src 'self' data: blob:", "img-src 'self' https: data: blob:", "base-uri 'self'", ...(kind === "pdf" ? ["worker-src blob:", "connect-src 'self' blob:"] : [])].join("; ");
+const policy = (kind) => ["default-src 'none'", `script-src 'nonce-test' 'strict-dynamic'${kind === "markdown" ? "" : " 'wasm-unsafe-eval'"}`, "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data: blob:", "img-src 'self' https: data: blob:", "base-uri 'self'", "form-action 'none'", ...(kind === "pdf" ? ["worker-src blob:", "connect-src 'self' blob:"] : [])].join("; ");
 
 // Bytes and numbers from the worker, on their way into the page.
 const pack = (value) => (ArrayBuffer.isView(value) ? { $: value.constructor.name, bytes: Buffer.from(value.buffer, value.byteOffset, value.byteLength).toString("base64") } : Array.isArray(value) ? value.map(pack) : value);

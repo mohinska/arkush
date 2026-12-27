@@ -11,7 +11,8 @@ export function isNewer(candidate: string, current: string): boolean {
 /** tools/update.sh installs a new version while VS Code runs; this offers the reload it needs. */
 export function watchForUpdate(context: vscode.ExtensionContext) {
   const { id, extensionUri, packageJSON } = context.extension;
-  if (context.extensionMode !== vscode.ExtensionMode.Production) return;
+  // Builds by tools/update.sh end in a number of minutes. For versions from the Marketplace VS Code does this itself.
+  if (context.extensionMode !== vscode.ExtensionMode.Production || numbers(packageJSON.version)[2] < 100_000) return;
   const folder = vscode.Uri.joinPath(extensionUri, "..");
   const prefix = `${id.toLowerCase()}-`;
   let offered: string = packageJSON.version;

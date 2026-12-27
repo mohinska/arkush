@@ -205,12 +205,14 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     }).replace(/</g, "\\u003c");
     const csp = [
       "default-src 'none'",
-      `script-src ${webview.cspSource} 'nonce-${nonce}'`,
+      // Only the scripts below and what they load: a document's folder can be read too, for its pictures.
+      `script-src 'nonce-${nonce}' 'strict-dynamic'`,
       `style-src ${webview.cspSource} 'unsafe-inline'`,
       `font-src ${webview.cspSource} data:`,
       `img-src ${webview.cspSource} https: data: blob:`,
       `media-src ${webview.cspSource} https: data:`,
       `base-uri ${webview.cspSource}`,
+      "form-action 'none'",
     ].join("; ");
     return `<!DOCTYPE html>
 <html lang="en">
@@ -225,11 +227,11 @@ ${base ? `<base href="${base}">` : ""}
 </head>
 <body>
 <script nonce="${nonce}">window.MdpVendor = ${vendor};</script>
-<script src="${upstream("purify.min.js")}"></script>
-<script src="${upstream("renderers.js")}"></script>
-<script src="${upstream("editor-host.js")}"></script>
-<script src="${upstream("mdedit.min.js")}"></script>
-<script src="${url("dist", "webview.js")}"></script>
+<script nonce="${nonce}" src="${upstream("purify.min.js")}"></script>
+<script nonce="${nonce}" src="${upstream("renderers.js")}"></script>
+<script nonce="${nonce}" src="${upstream("editor-host.js")}"></script>
+<script nonce="${nonce}" src="${upstream("mdedit.min.js")}"></script>
+<script nonce="${nonce}" src="${url("dist", "webview.js")}"></script>
 </body>
 </html>`;
   }

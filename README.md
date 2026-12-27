@@ -82,27 +82,15 @@ Select text and press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>H</kbd>. The highlight 
 
 ## Install
 
-```sh
-git clone https://github.com/mohinska/arkush.git
-cd arkush
-npm run update
-```
-
-This builds the extension and installs it into VS Code. From then on Markdown, PDF, CSV, TSV, XLSX, Parquet and JSONL files open in Arkush by themselves; git comparisons stay text. <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>M</kbd> or the button in the editor title shows the text of a file. To have a type open as text again, run **View: Reopen Editor With…** on such a file, then **Configure default editor**.
-
-### Keep it up to date
+Search for **Arkush** in the Extensions view, or run:
 
 ```sh
-npm run auto on
+code --install-extension mohinska.arkush
 ```
 
-From then on every commit, pull or merge in this folder builds the new version, runs the tests and installs it in the background. VS Code then offers **Reload Window**. If the tests fail, the installed version stays.
+From then on Markdown, PDF, CSV, TSV, XLSX, Parquet and JSONL files open in Arkush by themselves; git comparisons stay text. <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>M</kbd> or the button in the editor title shows the text of a file. To have a type open as text again, run **View: Reopen Editor With…** on such a file, then **Configure default editor**.
 
-| Command | |
-| :--- | :--- |
-| `npm run update` | Build and install now, uncommitted changes included |
-| `npm run auto off` | Stop updating by itself |
-| `npm run auto status` | Whether it is on, and how the last run went |
+Files stay on your computer, and Arkush collects nothing. The only things it loads from the web are pictures that a Markdown document links to.
 
 ## Shortcuts
 
@@ -178,6 +166,15 @@ Change any of them in VS Code's Keyboard Shortcuts: search for "Arkush".
 ## Develop
 
 ```sh
+git clone https://github.com/mohinska/arkush.git
+cd arkush
+npm run update     # build and install into VS Code, uncommitted changes included
+npm run auto on    # the same by itself after every commit, pull and merge; also: off, status
+```
+
+The self-update runs the fast tests first. If they fail, the installed version stays.
+
+```sh
 npm run watch      # rebuild on change
 npm test           # fast; the self-update runs these
 npm run test:ui    # the pages in Chrome: indents, colors, PDF, tables
@@ -215,7 +212,7 @@ npm run sync -- ../markdown-preview
 
 The Markdown editor, the renderers and the document structure come from [Markdown Preview](https://github.com/pluk-inc/markdown-preview) by Pluk (MIT). It builds on [CodeMirror](https://codemirror.net), [KaTeX](https://katex.org), [highlight.js](https://highlightjs.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [Pele](https://pele.run); their licenses are in `media/upstream/licenses`.
 
-PDF pages are drawn by [pdf.js](https://mozilla.github.io/pdf.js/) by Mozilla (Apache 2.0). Tables use [hyparquet](https://github.com/hyparam/hyparquet), [numfmt](https://github.com/borgar/numfmt) and [fflate](https://github.com/101arrowz/fflate) (MIT). The colors and measures are those of GitHub's Markdown.
+Read Mode parses with [markdown-it](https://github.com/markdown-it/markdown-it) (MIT). PDF pages are drawn by [pdf.js](https://mozilla.github.io/pdf.js/) by Mozilla (Apache 2.0). Tables use [hyparquet](https://github.com/hyparam/hyparquet), [numfmt](https://github.com/borgar/numfmt) and [fflate](https://github.com/101arrowz/fflate) (MIT). The colors and measures are those of GitHub's Markdown.
 
 ## License
 

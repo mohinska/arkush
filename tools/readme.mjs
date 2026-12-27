@@ -24,7 +24,8 @@ await Promise.all(paths.map(async (path) => (await isPublic(path)) && found.add(
 
 const page = readme
   .replace(picture, (tag, path) => (found.has(path) ? tag.replace(`src="${path}"`, `src="${base}${path}"`) : ""))
-  .replace(/<p\b[^>]*>\s*<\/p>\n*/gi, "");
+  .replace(/<p\b[^>]*>\s*<\/p>\n*/gi, "")
+  .replace(/\]\((?![a-z]+:|#)([^)]+)\)/gi, `](https://github.com/${name}/blob/HEAD/$1)`);
 mkdirSync(new URL("dist/", root), { recursive: true });
 writeFileSync(new URL("dist/README.md", root), page);
 console.log(`README pictures on the extension page: ${found.size} of ${paths.length}.${found.size < paths.length ? " The rest are not public on GitHub." : ""}`);

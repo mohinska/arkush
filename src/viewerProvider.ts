@@ -176,11 +176,12 @@ export class ViewerProvider implements vscode.CustomReadonlyEditorProvider {
     const csp = [
       "default-src 'none'",
       // WebAssembly decodes some pictures in a PDF and unpacks Parquet; it is not `eval` of scripts.
-      `script-src ${webview.cspSource} 'nonce-${nonce}' 'wasm-unsafe-eval'`,
+      `script-src 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'`,
       `style-src ${webview.cspSource} 'unsafe-inline'`,
       `font-src ${webview.cspSource} data: blob:`,
       `img-src ${webview.cspSource} data: blob:`,
       // pdf.js works in a worker made from a blob.
+      "form-action 'none'",
       ...(isPDF ? ["worker-src blob:", `connect-src ${webview.cspSource} blob:`] : []),
     ].join("; ");
     return `<!DOCTYPE html>
@@ -195,7 +196,7 @@ ${isPDF ? `<link rel="stylesheet" href="${url("dist", "pdf.css")}">` : ""}
 </head>
 <body>
 <script nonce="${nonce}">window.ArkushAssets = ${JSON.stringify(`${url("dist", "pdfjs")}/`)};</script>
-<script type="module" src="${url("dist", isPDF ? "pdf.js" : "table.js")}"></script>
+<script nonce="${nonce}" type="module" src="${url("dist", isPDF ? "pdf.js" : "table.js")}"></script>
 </body>
 </html>`;
   }

@@ -3,6 +3,7 @@
 import { unzipSync, strFromU8 } from "fflate";
 import { format } from "numfmt";
 
+const MOST = 2_000_000_000;
 const ENTITIES = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" };
 const unescape = (text) => (text.includes("&") || text.includes("_x")
   ? text.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (all, hex, dec, name) => (hex || dec ? String.fromCodePoint(parseInt(hex ?? dec, hex ? 16 : 10)) : ENTITIES[name] ?? all))
@@ -115,7 +116,14 @@ export function readXLSX(bytes) {
   if (bytes[0] === 0xd0 && bytes[1] === 0xcf) throw new Error("This workbook is protected with a password, or it is an old XLS file. Arkush reads XLSX without a password.");
   // XLSX is a ZIP file, and those start with "PK".
   if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error("This is not an XLSX workbook.");
-  const files = unzipSync(bytes, { filter: ({ name }) => /\.(xml|rels)$/i.test(name) && !/drawing|media|comment/i.test(name) });
+  // A small file can unpack into more than there is memory for.
+  let size = 0;
+  const files = unzipSync(bytes, { filter: ({ name, originalSize }) => {
+    if (!/\.(xml|rels)$/i.test(name) || /drawing|media|comment/i.test(name)) return false;
+    size += originalSize;
+    if (size > MOST) throw new Error("This workbook unpacks to more than 2 GB, which is more than Arkush can open.");
+    return true;
+  } });
   const file = (path) => { const data = files[path.replace(/^\//, "")]; return data ? strFromU8(data) : ""; };
   const target = (rels, wanted) => {
     for (const [tag] of tags(rels, "Relationship")) if (wanted(tag)) return attribute(tag, "Target");

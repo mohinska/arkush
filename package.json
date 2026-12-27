@@ -2,29 +2,45 @@
   "name": "arkush",
   "displayName": "Arkush",
   "description": "A clean file viewer for people who live on shortcuts: Markdown, PDF, CSV, XLSX, Parquet and JSONL.",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "publisher": "mohinska",
-  "private": true,
   "license": "MIT",
   "engines": {
     "vscode": "^1.90.0"
   },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
   "categories": [
+    "Visualization",
+    "Data Science",
     "Other"
   ],
   "keywords": [
     "markdown",
     "pdf",
     "csv",
+    "tsv",
     "xlsx",
+    "excel",
     "parquet",
     "jsonl",
     "viewer",
     "preview",
     "editor",
-    "mermaid"
+    "wysiwyg",
+    "mermaid",
+    "table"
   ],
   "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#0d1117",
+    "theme": "dark"
+  },
+  "pricing": "Free",
   "main": "./dist/extension.js",
   "activationEvents": [],
   "contributes": {
@@ -1133,5 +1149,9 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/mohinska/arkush.git"
+  },
+  "homepage": "https://github.com/mohinska/arkush#readme",
+  "bugs": {
+    "url": "https://github.com/mohinska/arkush/issues"
   }
 }

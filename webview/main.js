@@ -21,6 +21,9 @@ let editor = null;
 let renderedText = null;
 let headings = [];
 
+/** What stays of the HTML in a document: no scripts, styles, forms or frames. */
+const clean = (html) => DOMPurify.sanitize(html, { ADD_ATTR: ["align", "target"], FORBID_TAGS: ["style", "form"] });
+
 // MARK: - Page
 
 document.body.insertAdjacentHTML("beforeend", `
@@ -132,7 +135,7 @@ async function renderReader() {
   renderedText = text;
   const run = ++renderRun;
   window.MdPreview = Object.assign(window.MdPreview ?? {}, { source: text.replace(/\r\n?/g, "\n") });
-  article.innerHTML = DOMPurify.sanitize(render(text, settings), { ADD_ATTR: ["align", "target"], FORBID_TAGS: ["style", "form"] });
+  article.innerHTML = clean(render(text, settings));
   // Root-relative pictures start at the workspace folder.
   for (const image of article.querySelectorAll('img[src^="/"]:not([src^="//"])')) {
     image.src = MdpVendor.root + image.getAttribute("src");
@@ -262,7 +265,7 @@ window.__mdMathEditLabel = "Math formula. Click to edit source.";
 window.__mdRequestTableContextMenu = showTableMenu;
 window.__mdOpenTablePopup = (markdown) => {
   const dialog = $(".mdp-table-dialog");
-  dialog.querySelector("div").innerHTML = DOMPurify.sanitize(render(markdown, settings));
+  dialog.querySelector("div").innerHTML = clean(render(markdown, settings));
   dialog.showModal();
 };
 
