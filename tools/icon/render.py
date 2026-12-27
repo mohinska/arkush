@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Renders the Arkush icon with Blender's Cycles and writes every size of it.
 
-    pip install bpy pillow          # Blender 5 as a Python module, needs Python 3.13
-    python3 tools/icon/render.py    # or: npm run icon; add --draft for a quick, noisy look
+    pip install bpy pillow numpy scipy    # Blender 5 as a Python module, needs Python 3.13
+    python3 tools/icon/render.py          # or: npm run icon; add --draft for a quick, noisy look
 
-A white sheet of paper stands on a black floor with a "#" and a lit text cursor on it.
+A sheet of clay with lines of slip, combed with a needle while wet: "fliandrivka" of Ukrainian potters.
 """
 import math
 import os
@@ -12,186 +12,187 @@ import sys
 import tempfile
 
 import bpy
+import numpy as np
 from mathutils import Vector
-from PIL import Image, ImageDraw
+from PIL import Image
+from scipy.ndimage import distance_transform_edt, gaussian_filter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DRAFT = "--draft" in sys.argv
-# The floor and the cursor, in linear RGB.
-FLOOR, GLOW = (0.016, 0.016, 0.018), (1, 0.55, 0.05)
-WIDTH, LENGTH, THICK = 2.5, 3.75, 0.17
+N = 1200  # The picture of the sheet, N x N points over -1..1.
+PIXEL = 2 / N
+WIDE, TALL, THICK = 0.72, 0.92, 0.115  # Half the width, half the height.
+Y, X = np.mgrid[0:N, 0:N].astype(np.float32)
+X, Y = (X + 0.5) * PIXEL - 1, 1 - (Y + 0.5) * PIXEL
+
+
+def linear(color):
+    c = np.array([int(color[i:i + 2], 16) / 255 for i in (0, 2, 4)])
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def noise(size, seed):
+    n = gaussian_filter(np.random.default_rng(seed).standard_normal((N, N)).astype(np.float32), size, mode="wrap")
+    return n / n.std()
+
+
+def inside(mask):
+    """The distance to the edge of a shape, below zero outside."""
+    return ((distance_transform_edt(mask) - distance_transform_edt(~mask)) * PIXEL).astype(np.float32)
+
+
+# The slab: a rectangle that hands have pressed out of shape.
+edge = inside((np.abs(X) < WIDE) & (np.abs(Y) < TALL)) + 0.012 * noise(60, 4) + 0.005 * noise(18, 5) - 0.012
+edge = inside(gaussian_filter((edge > 0).astype(np.float32), 10) > 0.5)
+
+# Lines of slip, dragged up and down in turn.
+across = X + 0.012 * noise(90, 8)
+step = (across / 0.235) % 1
+drag = 0.085 * np.exp(-np.abs(step - 0.25) / 0.12) - 0.085 * np.exp(-np.abs(step - 0.75) / 0.12)
+along = Y + drag * (1 + 0.25 * np.sin(across * 3 + 1)) + 0.010 * noise(70, 9)
+CREAM, OCHRE, GREEN = "ecdcb4", "d58b2a", "5d7a45"
+LINES = [  # Height, half the thickness, color, left, right.
+    (0.60, 0.030, CREAM, -0.55, 0.60), (0.47, 0.016, OCHRE, -0.55, 0.60),
+    (0.20, 0.036, CREAM, -0.60, 0.60), (0.075, 0.016, GREEN, -0.60, 0.60),
+    (-0.20, 0.034, CREAM, -0.60, 0.60), (-0.32, 0.016, OCHRE, -0.60, 0.60),
+    (-0.58, 0.032, CREAM, -0.60, 0.12),
+]
+color = np.ones((N, N, 3)) * linear("5a2415")
+slip = np.zeros((N, N))
+for at, half, paint, left, right in LINES:
+    end = np.minimum(X - left, right - X)
+    deep = half * np.sqrt(np.clip(end / 0.05, 0, 1)) * (1 + 0.13 * noise(50, int(abs(at) * 100))) - np.abs(along - at)
+    line = np.clip(deep / 0.008, 0, 1)[..., None]
+    color = color * (1 - line) + linear(paint) * line
+    slip = np.maximum(slip, gaussian_filter(np.clip(deep / 0.02, 0, 1), 3))
+color *= (1 + 0.06 * noise(3, 20) + 0.07 * noise(60, 21))[..., None]
+color *= (1 - 0.6 * np.clip((noise(1.6, 22) - 2.7) * 2, 0, 1))[..., None]
+clay = linear("b5613a")
+raw = np.clip(1 - edge / 0.035 + 0.25 * noise(14, 33), 0, 1)  # No slip at the edges.
+color = color * (1 - raw[..., None]) + clay * raw[..., None]
+rough = np.clip(0.55 + 0.3 * raw - 0.08 * slip, 0.3, 1)
+
+shoulder = 0.05 - np.clip(edge, 0, 0.05)
+height = np.sqrt(0.05 ** 2 - shoulder ** 2) - 0.05 + 0.012 * slip
+height += 0.010 * noise(110, 30) + 0.0022 * noise(9, 31) + 0.0008 * noise(2, 32)
+height = gaussian_filter(np.where(edge < 0.003, -THICK, height).astype(np.float32), 0.8)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
 
-# The sheet's side view: flat on the floor, a sweep upwards, and a slight curl back at the top.
-def slope(s):
-    ease = lambda a, b: (lambda t: t * t * (3 - 2 * t))(min(max((s - a) / (b - a), 0), 1))
-    return math.radians(76) * ease(0.35, 1.75) + math.radians(26) * ease(2.7, 3.75)
+def shape(points):
+    """The slab is not flat, and one corner of it is lifted, as of a page."""
+    x, y, z = points.T
+    z = z + 0.6 * (0.030 * np.sin(2.3 * y + 1.1 * x + 3) + 0.020 * np.sin(3.1 * x - 1.7 * y + 6)
+                   + 0.10 * np.clip(-y - 0.45, 0, 1) ** 2 + 0.05 * np.clip(-x - 0.4, 0, 1) ** 2)
+    corner, radius = np.array([0.66, 0.75]) / np.hypot(0.66, 0.75), 0.17
+    past = x * corner[0] + y * corner[1] - 0.93
+    angle = np.clip(past / radius, 0, math.pi * 0.93)
+    rest = np.maximum(past - angle * radius, 0)
+    moved = np.where(past > 0, (radius - z) * np.sin(angle) + rest * np.cos(angle), past) - past
+    z = np.where(past > 0, radius - (radius - z) * np.cos(angle) + rest * np.sin(angle), z)
+    return np.stack([x + moved * corner[0], y + moved * corner[1], z], -1)
 
 
-STEPS = 600
-side = [(0.0, 0.0)]
-for i in range(STEPS):
-    a = slope((i + 0.5) / STEPS * LENGTH)
-    side.append((side[-1][0] + math.cos(a) * LENGTH / STEPS, side[-1][1] + math.sin(a) * LENGTH / STEPS))
+def surface(heights, where, material):
+    points = shape(np.stack([X, Y, heights], -1).reshape(-1, 3).astype(float)).astype(np.float32)
+    index = np.arange(N * N, dtype=np.int32).reshape(N, N)
+    whole = where[:-1, :-1] & where[1:, :-1] & where[:-1, 1:] & where[1:, 1:]
+    faces = np.stack([index[:-1, :-1], index[1:, :-1], index[1:, 1:], index[:-1, 1:]], -1)[whole]
+    mesh = bpy.data.meshes.new("sheet")
+    mesh.vertices.add(len(points))
+    mesh.vertices.foreach_set("co", points.ravel())
+    mesh.loops.add(faces.size)
+    mesh.loops.foreach_set("vertex_index", faces.ravel())
+    mesh.polygons.add(len(faces))
+    mesh.polygons.foreach_set("loop_start", np.arange(0, faces.size, 4, dtype=np.int32))
+    mesh.update(calc_edges=True)
+    flat = np.stack([(X.ravel() + 1) / 2, (Y.ravel() + 1) / 2], -1)[faces.ravel()]
+    mesh.uv_layers.new().data.foreach_set("uv", flat.ravel().astype(np.float32))
+    mesh.polygons.foreach_set("use_smooth", np.ones(len(faces), bool))
+    mesh.materials.append(material)
+    sheet = bpy.data.objects.new("sheet", mesh)
+    sheet.rotation_euler[2] = math.radians(5)
+    scene.collection.objects.link(sheet)
 
 
-def bend(p):
-    """Flat (across, along, height) to the standing sheet."""
-    s = min(max(p.y, 0), LENGTH)
-    i = min(int(s / LENGTH * STEPS), STEPS - 1)
-    f = s / LENGTH * STEPS - i
-    y = side[i][0] + (side[i + 1][0] - side[i][0]) * f + (p.y - s) * math.cos(slope(s))
-    z = side[i][1] + (side[i + 1][1] - side[i][1]) * f + (p.y - s) * math.sin(slope(s))
-    a = slope(s)
-    return Vector((p.x, y - math.sin(a) * p.z, z + math.cos(a) * p.z))
-
-
-def material(name, color, roughness, coat=0.0, glow=None, strength=0.0):
+def material(name, tint, roughness, specular):
+    """`tint` and `roughness` are one value, or a picture of the sheet."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
-    shader = m.node_tree.nodes["Principled BSDF"].inputs
-    shader["Base Color"].default_value = (*color, 1)
-    shader["Roughness"].default_value = roughness
-    shader["Coat Weight"].default_value = coat
-    shader["Coat Roughness"].default_value = 0.08
-    if glow:
-        shader["Emission Color"].default_value = (*glow, 1)
-        shader["Emission Strength"].default_value = strength
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    shader = nodes["Principled BSDF"].inputs
+    shader["Specular IOR Level"].default_value = specular
+    for slot, value in (("Base Color", tint), ("Roughness", roughness)):
+        if np.ndim(value) < 2:
+            shader[slot].default_value = (*value, 1) if np.ndim(value) else value
+            continue
+        pixels = np.ones((N, N, 4), np.float32)
+        pixels[..., :3] = value if value.ndim == 3 else value[..., None]
+        picture = bpy.data.images.new(name + slot, N, N, float_buffer=True)
+        picture.colorspace_settings.name = "Non-Color"
+        picture.pixels.foreach_set(pixels[::-1].ravel())
+        picture.update()
+        node = nodes.new("ShaderNodeTexImage")
+        node.image = picture
+        links.new(node.outputs[0], shader[slot])
     return m
 
 
-def bar(x0, y0, x1, y1, half, low, high):
-    """A flat bar with round ends, as curve splines filled and extruded."""
-    curve = bpy.data.curves.new("bar", "CURVE")
-    curve.dimensions, curve.fill_mode = "2D", "BOTH"
-    edge = min((high - low) / 2 * 0.85, half * 0.6)
-    curve.extrude, curve.bevel_depth, curve.bevel_resolution, curve.offset = (high - low) / 2 - edge, edge, 8, -edge
-    angle = math.atan2(y1 - y0, x1 - x0)
-    points = []
-    for cx, cy, start in ((x1, y1, angle - math.pi / 2), (x0, y0, angle + math.pi / 2)):
-        points += [(cx + half * math.cos(start + math.pi * k / 24), cy + half * math.sin(start + math.pi * k / 24)) for k in range(25)]
-    spline = curve.splines.new("POLY")
-    spline.points.add(len(points) - 1)
-    for point, (x, y) in zip(spline.points, points):
-        point.co = (x, y, 0, 1)
-    spline.use_cyclic_u = True
-    thing = bpy.data.objects.new("bar", curve)
-    thing.location.z = (low + high) / 2
-    scene.collection.objects.link(thing)
-    return thing
+surface(height, edge > -0.004, material("slip", np.clip(color, 0, 1), rough, 0.4))
+surface(-THICK + 0.004 * noise(8, 40), edge > -0.002, material("clay", clay, 0.9, 0.5))
 
 
-def rounded_sheet():
-    r, e = 0.34, THICK * 0.42
-    curve = bpy.data.curves.new("sheet", "CURVE")
-    curve.dimensions, curve.fill_mode = "2D", "BOTH"
-    curve.extrude, curve.bevel_depth, curve.bevel_resolution, curve.offset = THICK / 2 - e, e, 8, -e
-    points = []
-    for cx, cy, start in ((WIDTH / 2 - r, LENGTH - r, 0), (r - WIDTH / 2, LENGTH - r, 90), (r - WIDTH / 2, r, 180), (WIDTH / 2 - r, r, 270)):
-        points += [(cx + r * math.cos(math.radians(start + 90 * k / 16)), cy + r * math.sin(math.radians(start + 90 * k / 16))) for k in range(17)]
-    spline = curve.splines.new("POLY")
-    spline.points.add(len(points) - 1)
-    for point, (x, y) in zip(spline.points, points):
-        point.co = (x, y, 0, 1)
-    spline.use_cyclic_u = True
-    thing = bpy.data.objects.new("sheet", curve)
-    thing.location.z = THICK / 2
-    scene.collection.objects.link(thing)
-    return thing
-
-
-def finish(parts, paint, voxel, name):
-    """Joins the parts into one even mesh, rounds the seams, and bends it with the sheet."""
-    bpy.ops.object.select_all(action="DESELECT")
-    for part in parts:
-        part.select_set(True)
-    bpy.context.view_layer.objects.active = parts[0]
-    bpy.ops.object.convert(target="MESH")
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    if len(parts) > 1:
-        bpy.ops.object.join()
-    thing = bpy.context.view_layer.objects.active
-    thing.name = name
-    remesh = thing.modifiers.new("even", "REMESH")
-    remesh.mode, remesh.voxel_size = "VOXEL", voxel
-    smooth = thing.modifiers.new("soft", "SMOOTH")
-    smooth.factor, smooth.iterations = 0.5, 12
-    for modifier in ("even", "soft"):
-        bpy.ops.object.modifier_apply(modifier=modifier)
-    for vertex in thing.data.vertices:
-        vertex.co = bend(vertex.co)
-    thing.data.polygons.foreach_set("use_smooth", [True] * len(thing.data.polygons))
-    thing.data.materials.clear()
-    thing.data.materials.append(paint)
-    return thing
-
-
-fine = 0.02 if DRAFT else 0.0105
-finish([rounded_sheet()], material("paper", (0.80, 0.81, 0.83), 0.34), fine, "sheet")
-
-# "#" and the cursor, in the flat coordinates of the sheet
-low, high, lean = THICK - 0.05, THICK + 0.13, 0.10
-cx, cy, half = -0.27, 2.36, 0.122
-hash_bars = [bar(cx + dx - lean, cy - 0.68, cx + dx + lean, cy + 0.68, half, low, high) for dx in (-0.27, 0.27)]
-hash_bars += [bar(cx - 0.65 + shift, cy + dy, cx + 0.65 + shift, cy + dy, half, low, high) for dy, shift in ((0.26, 0.035), (-0.26, -0.035))]
-finish(hash_bars, material("ink", (0.010, 0.011, 0.014), 0.16, coat=1.0), fine * 0.8, "hash")
-finish([bar(0.80, cy - 0.66, 0.80, cy + 0.66, 0.085, low, high)],
-       material("cursor", GLOW, 0.35, glow=GLOW, strength=0.9), fine * 0.8, "cursor")
-
-bpy.ops.mesh.primitive_plane_add(size=80, location=(0, 0, 0))
-bpy.context.object.data.materials.append(material("floor", FLOOR, 0.5))
-
-
-def area(location, target, size, power, color):
+def area(location, size, power, tint):
     light = bpy.data.lights.new("light", "AREA")
-    light.shape, light.size, light.energy, light.color = "DISK", size, power, color
+    light.size, light.energy, light.color = size, power, tint
     lamp = bpy.data.objects.new("light", light)
     lamp.location = location
-    lamp.rotation_euler = (Vector(target) - Vector(location)).to_track_quat("-Z", "Y").to_euler()
+    lamp.rotation_euler = (-Vector(location)).to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(lamp)
 
 
-middle = (0, 1.1, 1.0)
-area((-4.6, -3.2, 6.4), middle, 4.0, 520, (1, 0.975, 0.94))
-area((5.6, 0.6, 3.6), middle, 2.4, 210, (0.80, 0.89, 1))
-area((-1.0, 6.5, 5.0), middle, 3.0, 260, (0.9, 0.95, 1))
+area((-2.6, 2.6, 2.6), 0.55, 165, (1, 0.95, 0.88))
+area((2.6, -2.4, 3), 3, 22, (0.85, 0.92, 1))
 world = bpy.data.worlds.new("world")
 world.use_nodes = True
-world.node_tree.nodes["Background"].inputs[0].default_value = (0.75, 0.8, 0.9, 1)
-world.node_tree.nodes["Background"].inputs[1].default_value = 0.35
+world.node_tree.nodes["Background"].inputs[0].default_value = (0.9, 0.95, 1, 1)
+world.node_tree.nodes["Background"].inputs[1].default_value = 0.45
 scene.world = world
 
 camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
-camera.data.type, camera.data.ortho_scale = "ORTHO", 4.55
-yaw, pitch, aim = math.radians(-33), math.radians(27), Vector((0.03, 0.98, 1.12))
-camera.location = aim + Vector((math.sin(yaw) * math.cos(pitch), -math.cos(yaw) * math.cos(pitch), math.sin(pitch))) * 14
-camera.rotation_euler = (aim - camera.location).to_track_quat("-Z", "Y").to_euler()
+camera.data.lens = 85
+tilt, away = math.radians(16), 2.2 * 85 / 36
+camera.location = (0, -math.sin(tilt) * away, math.cos(tilt) * away)
+camera.rotation_euler = (tilt, 0, 0)
 scene.collection.objects.link(camera)
 scene.camera = camera
 
 scene.render.engine = "CYCLES"
-scene.cycles.samples = 24 if DRAFT else 160
+scene.cycles.samples = 24 if DRAFT else 200
 scene.cycles.use_denoising = True
-scene.view_settings.view_transform = "Standard"
-scene.view_settings.look = "None"
-scene.render.resolution_x = scene.render.resolution_y = 512 if DRAFT else 1024
+scene.cycles.max_bounces = 5
+scene.render.film_transparent = True
+scene.view_settings.view_transform = "AgX"
+scene.view_settings.look = "AgX - Medium High Contrast"
+scene.render.resolution_x = scene.render.resolution_y = 384 if DRAFT else 1024
+scene.render.image_settings.color_mode = "RGBA"
 
 
-def rounded(image, px):
-    mask = Image.new("L", (px * 4, px * 4), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, px * 4 - 1, px * 4 - 1], int(px * 0.9), fill=255)
-    out = image.resize((px, px), Image.LANCZOS).convert("RGBA")
-    out.putalpha(mask.resize((px, px), Image.LANCZOS))
-    return out
+def fitted(picture, size):
+    """The sheet in the middle of a clear square, with a little air around it."""
+    sheet = picture.crop(picture.getchannel("A").point(lambda a: 255 * (a > 20)).getbbox())
+    side = round(max(sheet.size) * 1.03)
+    square = Image.new("RGBA", (side, side))
+    square.paste(sheet, ((side - sheet.width) // 2, (side - sheet.height) // 2))
+    return square.resize((size, size), Image.LANCZOS)
 
 
 with tempfile.TemporaryDirectory() as folder:
     scene.render.filepath = f"{folder}/icon.png"
     bpy.ops.render.render(write_still=True)
-    picture = Image.open(scene.render.filepath).convert("RGB")
+    picture = Image.open(scene.render.filepath).convert("RGBA")
     os.makedirs(f"{ROOT}/docs", exist_ok=True)
-    rounded(picture, 512).save(f"{ROOT}/docs/icon.png", optimize=True)
-    rounded(picture, 256).save(f"{ROOT}/media/icon.png", optimize=True)
+    fitted(picture, 512).save(f"{ROOT}/docs/icon.png", optimize=True)
+    fitted(picture, 256).save(f"{ROOT}/media/icon.png", optimize=True)

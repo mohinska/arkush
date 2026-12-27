@@ -3,6 +3,7 @@
 ## 1.0.1
 
 - **Windows and Linux:** new shortcuts with Shift+Alt instead of Ctrl+Alt, which types letters such as € and @ on many keyboards. Alt+Page Down and Alt+Page Up for the next and previous heading or page, Ctrl+Y to redo. Nothing changes on a Mac.
+- A new icon: a clay sheet with lines of slip, as Ukrainian potters comb them.
 
 ## 1.0.0
 

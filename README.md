@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/icon.png" width="160" alt="A white sheet of paper on black, with a # and a glowing yellow cursor" />
+  <img src="docs/icon.png" width="160" alt="A sheet of dark clay with zigzag lines of cream, ochre and green slip" />
 </p>
 
 <h1 align="center">Arkush</h1>
