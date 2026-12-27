@@ -256,13 +256,14 @@ test("CSV: editing a sorted table, the menu and the last line", { skip: !chrome 
   await tab.page.evaluate(() => [...document.querySelectorAll(".mdp-menu button")].find((item) => /Below/.test(item.textContent)).click());
   await wait(100);
   assert.deepEqual(await order(), ["9", "2", "", "3"]);
-  const { x, y } = await tab.page.$eval(".tbl-add", (add) => { const box = add.getBoundingClientRect(); return { x: box.x + 20, y: box.y + 10 }; });
+  const { x, y } = await tab.page.evaluate(() => { const box = document.querySelector(".tbl-add").getBoundingClientRect(); return { x: box.x + 20, y: box.y + 10 }; });
   await tab.page.mouse.click(x, y);
   await tab.page.keyboard.type("5");
   await tab.press("Enter");
   assert.equal((await saves(tab)).at(-1), "n,w\n3,c\n9,a\n2,b\n,\n5,\n");
   const click = async (row, column, options) => {
-    const place = await tab.page.$eval(`.tbl-c[data-r="${row}"][data-c="${column}"]`, (found) => { const box = found.getBoundingClientRect(); return [box.x + 20, box.y + 10]; });
+    // Found and measured at once: the cells can be drawn anew between two calls.
+    const place = await tab.page.evaluate((cell) => { const box = document.querySelector(cell).getBoundingClientRect(); return [box.x + 20, box.y + 10]; }, `.tbl-c[data-r="${row}"][data-c="${column}"]`);
     await tab.page.mouse.click(...place, { delay: 40, ...options });
   };
   await click(1, 1, { count: 2 });

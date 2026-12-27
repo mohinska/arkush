@@ -1,8 +1,9 @@
 # Changelog
 
-## 1.0.1
+## 1.0.2
 
 - **Windows and Linux:** new shortcuts with Shift+Alt instead of Ctrl+Alt, which types letters such as € and @ on many keyboards. Alt+Page Down and Alt+Page Up for the next and previous heading or page, Ctrl+Y to redo. Nothing changes on a Mac.
+- Callouts no longer shift the text by a few pixels in Edit with some fonts.
 - A new icon: a clay sheet with lines of slip, as Ukrainian potters comb them.
 
 ## 1.0.0

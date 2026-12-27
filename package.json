@@ -2,7 +2,7 @@
   "name": "arkush",
   "displayName": "Arkush",
   "description": "A clean file viewer for people who live on shortcuts: Markdown, PDF, CSV, XLSX, Parquet and JSONL.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "publisher": "mohinska",
   "license": "MIT",
   "engines": {

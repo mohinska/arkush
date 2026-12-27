@@ -165,7 +165,10 @@
 #editor#editor .cm-content .cm-md-table-widget .md-table-actions { position: absolute; inset: 0 auto auto 100%; }
 #editor#editor .cm-content .cm-md-table-cell { min-height: 24px; padding: 6px 13px; }
 
-.mdp-callout-label .markdown-alert-icon { width: 1em; height: 1em; margin-inline-end: 0.5em; vertical-align: -0.125em; margin-block: -2px; fill: currentColor; }
+/* One em high in any font, as the title in Read Mode. */
+.mdp-callout-label { display: inline-flex; align-items: center; height: 1em; vertical-align: top; }
+#editor#editor .mdp-callout-first .cm-widgetBuffer { vertical-align: top; }
+.mdp-callout-label .markdown-alert-icon { flex: none; width: 1em; height: 1em; margin-inline-end: 0.5em; fill: currentColor; }
 .mdp-footnote-ref { padding: 0 0.12em; color: var(--link); font-size: 0.75em; line-height: 0; vertical-align: super; cursor: pointer; }
 #editor .cm-line.mdp-footnote { font-size: 0.875em; }
 .mdp-footnote-number { margin-inline-end: 0.5em; color: var(--secondary); }
