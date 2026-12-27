@@ -32,18 +32,9 @@ export function activate(context: vscode.ExtensionContext) {
     const target = activeTab()?.uri;
     if (target) return vscode.commands.executeCommand("vscode.openWith", target, "default");
   });
-  const makeDefault = async (patterns: string[], viewType: string, message: string) => {
-    const config = vscode.workspace.getConfiguration("workbench");
-    const current = config.inspect<Record<string, string>>("editorAssociations")?.globalValue ?? {};
-    await config.update("editorAssociations",
-      { ...current, ...Object.fromEntries(patterns.map((pattern) => [pattern, viewType])) }, vscode.ConfigurationTarget.Global);
-    vscode.window.showInformationMessage(message);
-  };
-  command("arkush.makeDefault", () => makeDefault(["*.md"], MARKDOWN, "Markdown files now open in Arkush."));
-  command("arkush.makeTablesDefault", () => makeDefault(["*.csv", "*.tsv", "*.jsonl", "*.ndjson"], CSV, "CSV, TSV and JSONL files now open in Arkush."));
 
   // Everything else is done by the page; package.json lists the commands and their keys.
-  const own = new Set(["arkush.open", "arkush.openAsText", "arkush.makeDefault", "arkush.makeTablesDefault"]);
+  const own = new Set(["arkush.open", "arkush.openAsText"]);
   for (const { command: id } of context.extension.packageJSON.contributes.commands as { command: string }[]) {
     if (!own.has(id)) command(id, () => activeTab()?.panel.webview.postMessage({ type: "command", name: id.slice("arkush.".length) }));
   }

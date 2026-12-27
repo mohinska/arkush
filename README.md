@@ -88,7 +88,7 @@ cd arkush
 npm run update
 ```
 
-This builds the extension and installs it into VS Code. PDF, XLSX and Parquet files open in Arkush by themselves. Markdown, CSV and JSONL open as text; press the Arkush button in the editor title or <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>M</kbd>. To always open them here, run **Arkush: Use as Default Editor for Markdown** or **Arkush: Use as Default Viewer for CSV, TSV and JSONL** from the Command Palette.
+This builds the extension and installs it into VS Code. From then on Markdown, PDF, CSV, TSV, XLSX, Parquet and JSONL files open in Arkush by themselves; git comparisons stay text. <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>M</kbd> or the button in the editor title shows the text of a file. To have a type open as text again, run **View: Reopen Editor With…** on such a file, then **Configure default editor**.
 
 ### Keep it up to date
 

@@ -46,7 +46,7 @@
             "filenamePattern": "*.mdx"
           }
         ],
-        "priority": "option"
+        "priority": "default"
       },
       {
         "viewType": "arkush.pdf",
@@ -94,7 +94,7 @@
             "filenamePattern": "*.ndjson"
           }
         ],
-        "priority": "option"
+        "priority": "default"
       }
     ],
     "commands": [
@@ -311,11 +311,6 @@
         "category": "Arkush"
       },
       {
-        "command": "arkush.makeDefault",
-        "title": "Use as Default Editor for Markdown",
-        "category": "Arkush"
-      },
-      {
         "command": "arkush.color1",
         "title": "Highlight in Yellow",
         "category": "Arkush"
@@ -403,11 +398,6 @@
       {
         "command": "arkush.previousSheet",
         "title": "Previous Sheet",
-        "category": "Arkush"
-      },
-      {
-        "command": "arkush.makeTablesDefault",
-        "title": "Use as Default Viewer for CSV, TSV and JSONL",
         "category": "Arkush"
       }
     ],
